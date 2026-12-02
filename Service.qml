@@ -384,7 +384,9 @@ Item {
       var answer = null
       try { answer = JSON.parse(stdout) } catch (e) { answer = null }
       if (exitCode === 0 && answer && answer.ok === true) {
-        root.lastAdded = addProcess.title
+        // The title as Dingen saved it, when it says.
+        var saved = typeof answer.title === "string" ? Model.text(answer.title) : ""
+        root.lastAdded = saved !== "" ? saved : addProcess.title
         if (root._addQueue.length === 0) {
           root.addState = "added"
           addStateTimer.restart()
