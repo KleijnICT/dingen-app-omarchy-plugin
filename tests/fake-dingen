@@ -2,7 +2,8 @@
 # A stand-in for the Dingen command line, for trying the widget without an
 # account: `fake-dingen today --json` prints tests/fixtures/today.json for
 # today's date, without the tasks checked off with `fake-dingen complete <id>`
-# (and back after `reopen <id>`). `open` does nothing. Its state lives in
+# (and back after `reopen <id>`). `open` does nothing. Answers as
+# docs/cli.md in dingen-app-linux describes. Its state lives in
 # $XDG_RUNTIME_DIR/dingen-today-fixture/ (per user, never /tmp); remove that
 # directory to start again. DINGEN_FAKE=signed-out|offline|error|slow|empty
 # shows the other states.
@@ -17,26 +18,31 @@ case "${1:-}" in
   today)
     [ "${2:-}" = "--json" ] || { echo "usage: dingen today --json" >&2; exit 2; }
     case "${DINGEN_FAKE:-}" in
-      signed-out) echo '{"error":"signed-out"}'; exit 3 ;;
-      error) echo "dingen: the store could not be read" >&2; exit 1 ;;
+      signed-out) echo '{"version":1,"error":"signed-out"}'; exit 3 ;;
+      error) echo '{"version":1,"error":"replica"}'; exit 1 ;;
       slow) sleep 30 ;;
-      empty) printf '{"version":1,"date":"%s","offline":false,"events":[],"tasks":[]}\n' "$(date +%F)"; exit 0 ;;
+      empty) printf '{"version":1,"date":"%s","offline":false,"events":[],"projects":[],"tasks":[]}\n' "$(date +%F)"; exit 0 ;;
     esac
     TODAY=$(date +%F); YESTERDAY=$(date -d yesterday +%F)
     OFFLINE=false; [ "${DINGEN_FAKE:-}" = offline ] && OFFLINE=true
     sed -e "s/@TODAY@/$TODAY/g" -e "s/@YESTERDAY@/$YESTERDAY/g" -e "s/\"offline\": false/\"offline\": $OFFLINE/" \
       "$HERE/fixtures/today.json" \
-      | jq --rawfile done "$DONE" '($done | split("\n") | map(select(. != ""))) as $d | .tasks |= map(select(.id as $i | $d | index($i) | not))'
+      | jq -c --rawfile done "$DONE" '($done | split("\n") | map(select(. != ""))) as $d | .tasks |= map(select(.id as $i | $d | index($i) | not))'
     ;;
   complete)
     valid_id "${2:-}" || { echo "dingen: no such task" >&2; exit 1; }
-    grep -qx "$2" "$DONE" || echo "$2" >> "$DONE"
+    grep -q "\"id\": \"$2\"" "$HERE/fixtures/today.json" || { echo '{"version":1,"error":"not-found"}'; exit 4; }
+    CHANGED=true; grep -qx "$2" "$DONE" && CHANGED=false || echo "$2" >> "$DONE"
+    printf '{"version":1,"ok":true,"id":"%s","status":"completed","changed":%s,"pushed":null}\n' "$2" "$CHANGED"
     ;;
   reopen)
     valid_id "${2:-}" || { echo "dingen: no such task" >&2; exit 1; }
+    grep -q "\"id\": \"$2\"" "$HERE/fixtures/today.json" || { echo '{"version":1,"error":"not-found"}'; exit 4; }
+    CHANGED=false; grep -qx "$2" "$DONE" && CHANGED=true
     grep -vx "$2" "$DONE" > "$DONE.new" || true
     mv "$DONE.new" "$DONE"
+    printf '{"version":1,"ok":true,"id":"%s","status":"open","changed":%s,"pushed":null}\n' "$2" "$CHANGED"
     ;;
-  open) : ;;
+  open) echo '{"version":1,"ok":true}' ;;
   *) echo "usage: dingen today --json | complete <id> | reopen <id> | open" >&2; exit 2 ;;
 esac

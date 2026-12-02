@@ -9,6 +9,7 @@ var FORMAT_VERSION = 1
 var MAX_INPUT = 2 * 1024 * 1024
 var MAX_EVENTS = 100
 var MAX_TASKS = 300
+var MAX_PROJECTS = 50
 var MAX_TEXT = 300
 
 function text(value, max) {
@@ -57,8 +58,30 @@ function parseEvent(raw) {
     start: start,
     end: end,
     color: color(raw.color),
-    calendar: text(raw.calendar, 80)
+    calendar: text(raw.calendar, 80),
+    location: text(raw.location, 120)
   }
+}
+
+function parseProject(raw) {
+  if (!raw || typeof raw !== "object" || !isId(raw.id)) return null
+  var title = text(raw.title)
+  if (title === "") return null
+  return { id: raw.id, title: title, area: text(raw.area, 80), deadline: isDay(raw.deadline) ? raw.deadline : "" }
+}
+
+function isClock(value) {
+  return typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
+}
+
+function tags(value) {
+  var out = []
+  if (!Array.isArray(value)) return out
+  for (var i = 0; i < value.length && out.length < 8; i++) {
+    var t = text(value[i], 40)
+    if (t !== "") out.push(t)
+  }
+  return out
 }
 
 function parseTask(raw) {
@@ -76,11 +99,15 @@ function parseTask(raw) {
     project: text(raw.project, 80),
     area: text(raw.area, 80),
     checklist: checklist,
+    tags: tags(raw.tags),
+    reminder: isClock(raw.reminder) ? raw.reminder : "",
+    repeats: raw.repeats === true,
     done: false
   }
 }
 
-// { ok: true, date, account, offline, events, tasks } or
+// { ok: true, date, account, offline, running, lastSynced, area, events,
+//   projects, tasks } or
 // { ok: false, signedOut: bool, error: string }.
 function parseToday(raw) {
   var input = String(raw || "")
@@ -103,12 +130,14 @@ function parseToday(raw) {
     var ev = parseEvent(listedEvents[i])
     if (ev) events.push(ev)
   }
-  // All-day first, then by start, as the app lists them.
-  events.sort(function(a, b) {
-    if (a.allDay !== b.allDay) return a.allDay ? -1 : 1
-    if (a.allDay) return 0
-    return a.start.getTime() - b.start.getTime()
-  })
+  // In the order Today shows them (all-day first, then by time), as given.
+
+  var projects = []
+  var listedProjects = Array.isArray(data.projects) ? data.projects : []
+  for (var p = 0; p < listedProjects.length && projects.length < MAX_PROJECTS; p++) {
+    var project = parseProject(listedProjects[p])
+    if (project) projects.push(project)
+  }
 
   var tasks = []
   var seen = ({})
@@ -126,7 +155,11 @@ function parseToday(raw) {
     date: isDay(data.date) ? data.date : "",
     account: text(data.account, 80),
     offline: data.offline === true,
+    running: data.running === true,
+    lastSynced: time(data.lastSynced),
+    area: text(data.area, 80),
     events: events,
+    projects: projects,
     tasks: tasks
   }
 }

@@ -48,6 +48,7 @@ Ui.BarWidget {
   readonly property int overdueCount: service ? service.overdueCount : 0
   readonly property bool offline: service ? service.offline === true : false
   readonly property var events: service ? service.events : []
+  readonly property var projects: service ? service.projects : []
   readonly property var dayTasks: (service ? service.tasks : []).filter(function(t) { return !t.evening })
   readonly property var eveningTasks: (service ? service.tasks : []).filter(function(t) { return t.evening })
   readonly property var locale: Qt.locale(Commons.I18n.formatLocale)
@@ -69,9 +70,9 @@ Ui.BarWidget {
   onSettingsChanged: configureService()
   onUnderFullscreenChanged: if (underFullscreen) root.close()
 
-  function openDingen() {
+  function openDingen(taskId) {
     root.popupOpen = false
-    if (root.service) root.service.openApp()
+    if (root.service) root.service.openApp(taskId)
   }
 
   function togglePopup() {
@@ -107,7 +108,38 @@ Ui.BarWidget {
     if (task.project !== "") parts.push(task.project)
     else if (task.area !== "") parts.push(task.area)
     if (task.checklist) parts.push(task.checklist.done + "/" + task.checklist.total)
+    for (var i = 0; i < task.tags.length && i < 3; i++) parts.push("#" + task.tags[i])
     return parts.join(" · ")
+  }
+
+  // The reminder and the repeat mark, before the rest of the meta line.
+  function taskMarks(task) {
+    var parts = []
+    if (task.reminder !== "") {
+      var at = new Date(Model.dayKey(new Date()) + "T" + task.reminder)
+      parts.push("󰀠 " + (isNaN(at.getTime()) ? task.reminder : at.toLocaleTimeString(root.locale, Locale.ShortFormat)))
+    }
+    if (task.repeats) parts.push("󰑖")
+    return parts.join("  ")
+  }
+
+  function offlineText() {
+    var synced = root.service ? root.service.lastSynced : null
+    if (!synced) return strings.t("offline")
+    var sameDay = Model.dayKey(synced) === Model.dayKey(new Date())
+    var when = sameDay ? synced.toLocaleTimeString(root.locale, Locale.ShortFormat)
+      : synced.toLocaleDateString(root.locale, "d MMM") + " " + synced.toLocaleTimeString(root.locale, Locale.ShortFormat)
+    return strings.t("offlineSince").arg(when)
+  }
+
+  function errorText(code) {
+    switch (String(code || "")) {
+    case "": return ""
+    case "not-found": return strings.t("action.notFound")
+    case "signed-out": return strings.t("signedOutTitle")
+    case "replica": return strings.t("replica")
+    default: return strings.t("action.failed")
+    }
   }
 
   function deadlineText(task) {
@@ -116,6 +148,16 @@ Ui.BarWidget {
     if (task.deadline === Model.dayKey(new Date())) return strings.t("dueToday")
     var d = new Date(task.deadline + "T12:00:00")
     return strings.t("deadline").arg(d.toLocaleDateString(root.locale, "d MMM"))
+  }
+
+  // `omarchy-shell io.github.kleijnict.dingen-today toggle` (or open, close,
+  // refresh): for a keybind.
+  Commons.ShellIpc {
+    target: root.pluginId
+    function toggle(): void { root.togglePopup() }
+    function open(): void { if (!root.popupOpen) root.togglePopup() }
+    function close(): void { root.close() }
+    function refresh(): void { if (root.service) root.service.refresh() }
   }
 
   // ---------------------------------------------------------------- bar
@@ -253,7 +295,8 @@ Ui.BarWidget {
       anchors.right: parent.right
       anchors.rightMargin: Commons.Style.space(8)
       anchors.verticalCenter: parent.verticalCenter
-      text: eventRow.modelData.title
+      text: eventRow.modelData.location !== ""
+        ? eventRow.modelData.title + " · " + eventRow.modelData.location : eventRow.modelData.title
     }
   }
 
@@ -263,6 +306,7 @@ Ui.BarWidget {
     readonly property bool done: modelData.done === true
     readonly property string meta: root.taskMeta(modelData)
     readonly property string due: root.deadlineText(modelData)
+    readonly property string marks: root.taskMarks(modelData)
 
     width: parent ? parent.width : 0
     height: Math.max(Commons.Style.space(30), textColumn.implicitHeight + Commons.Style.space(10))
@@ -317,11 +361,12 @@ Ui.BarWidget {
       }
 
       Row {
-        visible: taskRow.meta !== "" || taskRow.due !== ""
+        visible: taskRow.meta !== "" || taskRow.due !== "" || taskRow.marks !== ""
         spacing: Commons.Style.space(8)
         width: parent.width
 
         PlainText {
+          id: dueText
           visible: taskRow.due !== ""
           text: taskRow.due
           color: taskRow.modelData.overdue ? root.urgent : root.muted
@@ -329,8 +374,18 @@ Ui.BarWidget {
         }
 
         PlainText {
+          id: marksText
+          visible: taskRow.marks !== ""
+          text: taskRow.marks
+          color: root.muted
+          font.pixelSize: root.fonts.caption
+        }
+
+        PlainText {
           visible: taskRow.meta !== ""
-          width: Math.min(implicitWidth, parent.width)
+          width: Math.max(0, Math.min(implicitWidth, parent.width
+            - (dueText.visible ? dueText.width + parent.spacing : 0)
+            - (marksText.visible ? marksText.width + parent.spacing : 0)))
           text: taskRow.meta
           color: root.muted
           font.pixelSize: root.fonts.caption
@@ -343,7 +398,63 @@ Ui.BarWidget {
       anchors.fill: parent
       anchors.leftMargin: box.x + box.width + Commons.Style.space(6)
       hoverEnabled: true
-      acceptedButtons: Qt.NoButton
+      cursorShape: Qt.PointingHandCursor
+      // The title opens the task in Dingen.
+      onClicked: root.openDingen(taskRow.modelData.id)
+    }
+  }
+
+  // A project planned for today: a ring, its title and its area. A click
+  // opens Dingen on Today.
+  component ProjectRow: Ui.BorderSurface {
+    id: projectRow
+    required property var modelData
+    width: parent ? parent.width : 0
+    height: Math.max(Commons.Style.space(30), projectTitle.implicitHeight + Commons.Style.space(10))
+    radius: root.spacing.labelGap
+    color: projectMouse.containsMouse ? Commons.Style.hoverFillFor(root.foreground, Commons.Color.accent) : "transparent"
+
+    Rectangle {
+      id: ring
+      anchors.left: parent.left
+      anchors.leftMargin: Commons.Style.space(8)
+      anchors.verticalCenter: parent.verticalCenter
+      width: Commons.Style.space(16)
+      height: width
+      radius: width / 2
+      color: "transparent"
+      border.width: Math.max(1, Commons.Style.space(2))
+      border.color: Commons.Color.accent
+    }
+
+    PlainText {
+      id: projectTitle
+      anchors.left: ring.right
+      anchors.leftMargin: Commons.Style.space(10)
+      anchors.right: projectArea.left
+      anchors.rightMargin: Commons.Style.space(8)
+      anchors.verticalCenter: parent.verticalCenter
+      text: projectRow.modelData.title
+      font.bold: true
+    }
+
+    PlainText {
+      id: projectArea
+      anchors.right: parent.right
+      anchors.rightMargin: Commons.Style.space(8)
+      anchors.verticalCenter: parent.verticalCenter
+      width: Math.min(implicitWidth, parent.width / 3)
+      text: projectRow.modelData.area
+      color: root.muted
+      font.pixelSize: root.fonts.caption
+    }
+
+    MouseArea {
+      id: projectMouse
+      anchors.fill: parent
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      onClicked: root.openDingen()
     }
   }
 
@@ -438,7 +549,7 @@ Ui.BarWidget {
           visible: root.ready && root.offline
           width: parent.width - Commons.Style.space(16)
           x: Commons.Style.space(8)
-          text: strings.t("offline")
+          text: root.offlineText()
           color: root.muted
           font.pixelSize: root.fonts.caption
           wrapMode: Text.WordWrap
@@ -476,7 +587,8 @@ Ui.BarWidget {
             text: root.status === "missing" ? strings.t("missingText")
               : root.status === "unsupported" ? strings.t("unsupportedText")
               : root.status === "signedOut" ? strings.t("signedOutText")
-              : root.status === "error" && root.service ? root.service.lastError
+              : root.status === "error" && root.service
+                ? (root.service.lastError === "replica" ? strings.t("replica") : root.service.lastError)
               : ""
           }
         }
@@ -488,9 +600,14 @@ Ui.BarWidget {
         }
 
         Item {
-          visible: root.ready && root.events.length > 0 && (root.dayTasks.length > 0 || root.eveningTasks.length > 0)
+          visible: root.ready && root.events.length > 0 && (root.projects.length > 0 || root.dayTasks.length > 0 || root.eveningTasks.length > 0)
           width: parent.width
           height: Commons.Style.space(6)
+        }
+
+        Repeater {
+          model: root.ready ? root.projects : []
+          ProjectRow { width: list.width }
         }
 
         Repeater {
@@ -513,7 +630,7 @@ Ui.BarWidget {
 
         // Nothing at all today.
         Column {
-          visible: root.ready && root.events.length === 0 && root.dayTasks.length === 0 && root.eveningTasks.length === 0
+          visible: root.ready && root.events.length === 0 && root.projects.length === 0 && root.dayTasks.length === 0 && root.eveningTasks.length === 0
           width: parent.width
           spacing: Commons.Style.space(2)
           topPadding: Commons.Style.space(10)
@@ -542,7 +659,7 @@ Ui.BarWidget {
           visible: root.service ? root.service.actionError !== "" : false
           x: Commons.Style.space(8)
           width: parent.width - Commons.Style.space(16)
-          text: root.service ? root.service.actionError : ""
+          text: root.errorText(root.service ? root.service.actionError : "")
           color: root.urgent
           font.pixelSize: root.fonts.caption
           wrapMode: Text.WordWrap

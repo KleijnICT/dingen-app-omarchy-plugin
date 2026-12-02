@@ -20,12 +20,17 @@ Item {
   // Dingen without the command line), "signedOut", "error".
   property string status: "loading"
   property string lastError: ""
+  // "", or why the last check-off or reopen failed: "not-found",
+  // "signed-out", "replica" or "failed".
   property string actionError: ""
   property bool offline: false
   property string account: ""
   property string date: ""
   property var events: []
+  property var projects: []
   property var tasks: []
+  property var lastSynced: null
+  property string area: ""
   property double updatedAt: 0
   readonly property bool refreshing: whichProcess.running || todayProcess.running
   readonly property int openCount: Model.openCount(tasks)
@@ -137,13 +142,25 @@ Item {
     actionWatchdog.restart()
   }
 
-  function openApp() {
-    // `dingen open` raises the app on Today; a Dingen that cannot read the
-    // command line still comes up, as `dingen` alone presents its window.
-    var args = root.status === "missing" ? null
-      : (root.status === "unsupported" ? root.argv([]) : root.argv(["open"]))
-    if (!args) return
+  // `dingen open today` brings the window up on Today, `dingen open task
+  // <id>` on one task. A Dingen without the command line would read those
+  // words as files, so it gets `dingen` alone, which presents its window.
+  function openApp(taskId) {
+    if (root.status === "missing") return
+    var args
+    if (!root.ready) args = root.argv([])
+    else if (Model.isId(taskId)) args = root.argv(["open", "task", taskId])
+    else args = root.argv(["open", "today"])
     Quickshell.execDetached(["uwsm-app", "--"].concat(args))
+  }
+
+  function actionErrorCode(exitCode, stdout) {
+    var code = ""
+    try { code = String(JSON.parse(stdout).error || "") } catch (e) { code = "" }
+    if (code === "not-found" || exitCode === 4) return "not-found"
+    if (code === "signed-out" || exitCode === 3) return "signed-out"
+    if (code === "replica") return "replica"
+    return "failed"
   }
 
   function looksSignedOut(textValue) {
@@ -159,6 +176,9 @@ Item {
     if (parsed.ok && exitCode === 0) {
       root.tasks = Model.mergeLingering(parsed.tasks, root.tasks, root.lingering)
       root.events = parsed.events
+      root.projects = parsed.projects
+      root.lastSynced = parsed.lastSynced
+      root.area = parsed.area
       root.offline = parsed.offline
       root.account = parsed.account
       root.date = parsed.date
@@ -176,6 +196,7 @@ Item {
       root.lastError = Model.text(parsed.error && stdout !== "" ? parsed.error : (stderr || parsed.error), 140)
     }
     root.events = []
+    root.projects = []
     root.tasks = []
     root.lingering = ({})
   }
@@ -261,6 +282,7 @@ Item {
       if (!root._installed) {
         root.status = "missing"
         root.events = []
+        root.projects = []
         root.tasks = []
         return
       }
@@ -292,8 +314,10 @@ Item {
     id: actionProcess
     property var current: null
     running: false
+    property string out: ""
     property string err: ""
-    onStarted: actionProcess.err = ""
+    onStarted: { actionProcess.out = ""; actionProcess.err = "" }
+    stdout: StdioCollector { id: actionOut; waitForEnd: true; onStreamFinished: actionProcess.out = text }
     stderr: StdioCollector { id: actionErr; waitForEnd: true; onStreamFinished: actionProcess.err = text }
     onExited: function(exitCode) {
       actionWatchdog.stop()
@@ -305,7 +329,8 @@ Item {
           root.setLingering(done.id, false)
           root.setDone(done.id, false)
         }
-        root.actionError = Model.text(actionErr.text || actionProcess.err, 140) || "dingen " + done.verb + " failed"
+        root.actionError = root.actionErrorCode(exitCode, String(actionOut.text || actionProcess.out || ""))
+        console.warn("dingen-today:", done.verb, "exited", exitCode, Model.text(actionErr.text || actionProcess.err, 200))
         actionErrorTimer.restart()
         root.refresh()
       }

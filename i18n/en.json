@@ -19,14 +19,24 @@
   "errorTitle": "Today could not be read",
   "reopen": "Reopen",
   "complete": "Check off",
-  "tooltip.open": { "one": "%1 task for today", "other": "%1 tasks for today" },
+  "tooltip.open": {
+    "one": "%1 task for today",
+    "other": "%1 tasks for today"
+  },
   "tooltip.none": "Nothing left for today",
-  "tooltip.overdue": { "one": "%1 overdue", "other": "%1 overdue" },
+  "tooltip.overdue": {
+    "one": "%1 overdue",
+    "other": "%1 overdue"
+  },
   "tooltip.offline": "offline",
   "tooltip.hint": "Click for Today, right-click to open Dingen",
   "tooltip.missing": "Dingen is not installed",
   "tooltip.signedOut": "Dingen: not signed in",
   "tooltip.unsupported": "Dingen needs an update for this widget",
   "tooltip.error": "Dingen: Today could not be read",
-  "tooltip.loading": "Dingen: reading Today…"
+  "tooltip.loading": "Dingen: reading Today…",
+  "offlineSince": "Offline: as Dingen last synced, at %1",
+  "replica": "Dingen could not read its local data. Open Dingen to see what is wrong.",
+  "action.notFound": "That task is no longer there.",
+  "action.failed": "Dingen could not change that task. Open Dingen to try there."
 }

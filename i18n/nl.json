@@ -19,14 +19,24 @@
   "errorTitle": "Vandaag kon niet worden gelezen",
   "reopen": "Heropenen",
   "complete": "Afvinken",
-  "tooltip.open": { "one": "%1 taak voor vandaag", "other": "%1 taken voor vandaag" },
+  "tooltip.open": {
+    "one": "%1 taak voor vandaag",
+    "other": "%1 taken voor vandaag"
+  },
   "tooltip.none": "Niets meer voor vandaag",
-  "tooltip.overdue": { "one": "%1 te laat", "other": "%1 te laat" },
+  "tooltip.overdue": {
+    "one": "%1 te laat",
+    "other": "%1 te laat"
+  },
   "tooltip.offline": "offline",
   "tooltip.hint": "Klik voor Vandaag, rechtsklik om Dingen te openen",
   "tooltip.missing": "Dingen is niet geïnstalleerd",
   "tooltip.signedOut": "Dingen: niet ingelogd",
   "tooltip.unsupported": "Dingen moet worden bijgewerkt voor deze widget",
   "tooltip.error": "Dingen: Vandaag kon niet worden gelezen",
-  "tooltip.loading": "Dingen: Vandaag lezen…"
+  "tooltip.loading": "Dingen: Vandaag lezen…",
+  "offlineSince": "Offline: zoals Dingen het laatst synchroniseerde, om %1",
+  "replica": "Dingen kon zijn lokale gegevens niet lezen. Open Dingen om te zien wat er mis is.",
+  "action.notFound": "Die taak is er niet meer.",
+  "action.failed": "Dingen kon die taak niet wijzigen. Open Dingen om het daar te proberen."
 }

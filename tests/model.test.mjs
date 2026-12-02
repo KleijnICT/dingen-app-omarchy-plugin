@@ -20,6 +20,19 @@ assert.equal(today.events[0].allDay, true, "all-day events first")
 assert.equal(M.openCount(today.tasks), 6)
 assert.equal(M.overdueCount(today.tasks), 1)
 assert.deepEqual(plain(today.tasks.filter(t => t.evening).map(t => t.id)), ["t5", "t6"])
+assert.equal(today.projects.length, 1)
+assert.equal(today.tasks[1].reminder, "14:00")
+assert.equal(today.tasks[4].repeats, true)
+assert.equal(today.tasks[0].checklist, null)
+assert.equal(today.events[2].location, "De Kas")
+assert.ok(today.lastSynced && !isNaN(today.lastSynced.getTime()))
+// Local times without a zone read as this machine's local time.
+assert.equal(today.events[1].start.getHours(), 9)
+assert.equal(today.events[1].start.getMinutes(), 30)
+assert.equal(M.parseToday(JSON.stringify({ version: 1, tasks: [{ id: "a", title: "a", reminder: "25:00", tags: ["x", 3, ""] }] })).tasks[0].reminder, "")
+assert.deepEqual(plain(M.parseToday(JSON.stringify({ version: 1, tasks: [{ id: "a", title: "a", tags: ["x", 3, ""] }] })).tasks[0].tags), ["x", "3"])
+assert.equal(M.parseToday('{"version":1,"error":"replica"}').error, "replica")
+
 // Markup-shaped titles stay text; the widget shows them with PlainText.
 assert.match(today.tasks[3].title, /<img src=/)
 
