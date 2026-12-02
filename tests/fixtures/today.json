@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "date": "@TODAY@",
+  "account": "Demo",
+  "offline": false,
+  "events": [
+    { "id": "e1", "title": "Stand-up", "start": "@TODAY@T09:30:00", "end": "@TODAY@T09:45:00", "allDay": false, "color": "#4f8fe8", "calendar": "Work" },
+    { "id": "e2", "title": "Lunch with Sanne", "start": "@TODAY@T12:30:00", "end": "@TODAY@T13:30:00", "allDay": false, "color": "#e8a33f", "calendar": "Home" },
+    { "id": "e3", "title": "Garbage collection (paper)", "start": null, "end": null, "allDay": true, "color": "#5fb36b", "calendar": "Home" }
+  ],
+  "tasks": [
+    { "id": "t1", "title": "Send the invoice to Bakkerij de Vries", "evening": false, "overdue": true, "deadline": "@YESTERDAY@", "project": "Administration", "area": "Work" },
+    { "id": "t2", "title": "Review the Omarchy plugin", "evening": false, "overdue": false, "deadline": "@TODAY@", "project": "Dingen", "checklist": { "done": 1, "total": 3 } },
+    { "id": "t3", "title": "Call the garage about the tyres", "evening": false, "overdue": false, "deadline": null, "project": null, "area": "Home" },
+    { "id": "t4", "title": "<b>Markup</b> stays plain <img src=\"https://example.invalid/x\">", "evening": false, "overdue": false, "deadline": null, "project": null },
+    { "id": "t5", "title": "Read a chapter", "evening": true, "overdue": false, "deadline": null, "project": null, "area": "Home" },
+    { "id": "t6", "title": "Plan the weekend", "evening": true, "overdue": false, "deadline": null, "project": null }
+  ]
+}

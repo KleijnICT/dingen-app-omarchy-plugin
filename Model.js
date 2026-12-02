@@ -1,0 +1,178 @@
+.pragma library
+
+// Reads and checks what `dingen today --json` prints. Everything here comes
+// from another process, so it is bounded and typed before the panel shows it:
+// at most MAX_EVENTS events and MAX_TASKS tasks, strings cut at MAX_TEXT
+// characters, ids that fit on a command line safely, colours only as #rrggbb.
+
+var FORMAT_VERSION = 1
+var MAX_INPUT = 2 * 1024 * 1024
+var MAX_EVENTS = 100
+var MAX_TASKS = 300
+var MAX_TEXT = 300
+
+function text(value, max) {
+  if (value === undefined || value === null) return ""
+  var s = String(value).replace(/[\u0000-\u001f\u007f]+/g, " ").trim()
+  var limit = max || MAX_TEXT
+  return s.length > limit ? s.substring(0, limit - 1) + "…" : s
+}
+
+function isId(value) {
+  return typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(value)
+}
+
+function isDay(value) {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
+}
+
+function color(value) {
+  return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value) ? value : ""
+}
+
+// A time as Date, or null. Accepts ISO 8601 date-times only.
+function time(value) {
+  if (typeof value !== "string" || value.length > 40) return null
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) return null
+  var d = new Date(value)
+  return isNaN(d.getTime()) ? null : d
+}
+
+function count(value) {
+  return typeof value === "number" && isFinite(value) ? Math.max(0, Math.min(9999, Math.floor(value))) : 0
+}
+
+function parseEvent(raw) {
+  if (!raw || typeof raw !== "object") return null
+  var title = text(raw.title)
+  if (title === "") return null
+  var allDay = raw.allDay === true
+  var start = time(raw.start)
+  var end = time(raw.end)
+  if (!allDay && !start) allDay = true
+  return {
+    id: text(raw.id, 200),
+    title: title,
+    allDay: allDay,
+    start: start,
+    end: end,
+    color: color(raw.color),
+    calendar: text(raw.calendar, 80)
+  }
+}
+
+function parseTask(raw) {
+  if (!raw || typeof raw !== "object" || !isId(raw.id)) return null
+  var title = text(raw.title)
+  var checklist = null
+  if (raw.checklist && typeof raw.checklist === "object" && count(raw.checklist.total) > 0)
+    checklist = { done: Math.min(count(raw.checklist.done), count(raw.checklist.total)), total: count(raw.checklist.total) }
+  return {
+    id: raw.id,
+    title: title,
+    evening: raw.evening === true,
+    overdue: raw.overdue === true,
+    deadline: isDay(raw.deadline) ? raw.deadline : "",
+    project: text(raw.project, 80),
+    area: text(raw.area, 80),
+    checklist: checklist,
+    done: false
+  }
+}
+
+// { ok: true, date, account, offline, events, tasks } or
+// { ok: false, signedOut: bool, error: string }.
+function parseToday(raw) {
+  var input = String(raw || "")
+  if (input.length === 0) return { ok: false, signedOut: false, error: "empty output" }
+  if (input.length > MAX_INPUT) return { ok: false, signedOut: false, error: "output too large" }
+  var data
+  try {
+    data = JSON.parse(input)
+  } catch (e) {
+    return { ok: false, signedOut: false, error: "not JSON" }
+  }
+  if (!data || typeof data !== "object") return { ok: false, signedOut: false, error: "not an object" }
+  if (data.error === "signed-out") return { ok: false, signedOut: true, error: "signed out" }
+  if (typeof data.error === "string") return { ok: false, signedOut: false, error: text(data.error, 140) }
+  if (data.version !== FORMAT_VERSION) return { ok: false, signedOut: false, error: "unknown format version" }
+
+  var events = []
+  var listedEvents = Array.isArray(data.events) ? data.events : []
+  for (var i = 0; i < listedEvents.length && events.length < MAX_EVENTS; i++) {
+    var ev = parseEvent(listedEvents[i])
+    if (ev) events.push(ev)
+  }
+  // All-day first, then by start, as the app lists them.
+  events.sort(function(a, b) {
+    if (a.allDay !== b.allDay) return a.allDay ? -1 : 1
+    if (a.allDay) return 0
+    return a.start.getTime() - b.start.getTime()
+  })
+
+  var tasks = []
+  var seen = ({})
+  var listedTasks = Array.isArray(data.tasks) ? data.tasks : []
+  for (var j = 0; j < listedTasks.length && tasks.length < MAX_TASKS; j++) {
+    var task = parseTask(listedTasks[j])
+    if (task && !seen[task.id]) {
+      seen[task.id] = true
+      tasks.push(task)
+    }
+  }
+
+  return {
+    ok: true,
+    date: isDay(data.date) ? data.date : "",
+    account: text(data.account, 80),
+    offline: data.offline === true,
+    events: events,
+    tasks: tasks
+  }
+}
+
+function openCount(tasks) {
+  var n = 0
+  for (var i = 0; i < tasks.length; i++) if (!tasks[i].done) n++
+  return n
+}
+
+function overdueCount(tasks) {
+  var n = 0
+  for (var i = 0; i < tasks.length; i++) if (!tasks[i].done && tasks[i].overdue) n++
+  return n
+}
+
+function dayKey(d) {
+  function pad(n) { return n < 10 ? "0" + n : String(n) }
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate())
+}
+
+// Keep the tasks that are checked off and still lingering where they were,
+// even when the fresh list no longer has them.
+function mergeLingering(fresh, previous, lingering) {
+  var out = fresh.slice()
+  var index = ({})
+  for (var i = 0; i < out.length; i++) index[out[i].id] = i
+  for (var p = 0; p < previous.length; p++) {
+    var old = previous[p]
+    if (!lingering[old.id]) continue
+    var copy = {}
+    for (var k in old) copy[k] = old[k]
+    copy.done = true
+    if (index[old.id] !== undefined) out[index[old.id]] = copy
+    else out.splice(Math.min(p, out.length), 0, copy)
+    index = ({})
+    for (var r = 0; r < out.length; r++) index[out[r].id] = r
+  }
+  return out
+}
+
+// Splits the arguments of a command setting on whitespace. No shell is
+// involved; quoting is not supported on purpose.
+function argv(command) {
+  var parts = String(command || "").trim().split(/\s+/)
+  var out = []
+  for (var i = 0; i < parts.length; i++) if (parts[i] !== "") out.push(parts[i])
+  return out
+}

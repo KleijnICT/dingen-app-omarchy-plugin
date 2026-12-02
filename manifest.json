@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.kleijnict.dingen-today",
+  "name": "Dingen Today",
+  "version": "0.1.0",
+  "author": "Martien de Kleijn (KleijnICT)",
+  "license": "GPL-3.0-or-later",
+  "description": "Your Dingen tasks for today in the Omarchy bar: the number still open, a dot when one is overdue, and a click that shows Today as the Dingen app does (the day's events, the tasks, This Evening) with a box to check each task off, and Open Dingen. Reads and changes tasks only through the Dingen app's own command line; holds no token.",
+  "homepage": "https://github.com/KleijnICT/dingen-app-omarchy-plugin",
+  "repository": "https://github.com/KleijnICT/dingen-app-omarchy-plugin",
+  "keywords": ["tasks", "todo", "today", "dingen", "calendar"],
+  "kinds": ["service", "bar-widget"],
+  "entryPoints": {
+    "service": "Service.qml",
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Dingen Today",
+    "description": "Open tasks for today; click for Today with events, tasks and This Evening, and check tasks off",
+    "category": "Info",
+    "aliases": ["dingen", "today", "tasks"],
+    "allowMultiple": false,
+    "defaultSection": "centerEnd",
+    "defaults": {
+      "refreshIntervalSec": 120,
+      "command": "dingen"
+    },
+    "schema": [
+      {
+        "key": "refreshIntervalSec",
+        "type": "integer",
+        "label": "Refresh interval (seconds)",
+        "description": "How often Today is read in the background. Opening the panel always reads it.",
+        "min": 30,
+        "max": 3600,
+        "step": 30,
+        "defaultValue": 120
+      },
+      {
+        "key": "command",
+        "type": "string",
+        "label": "Dingen command",
+        "description": "The Dingen executable, with fixed arguments if needed. Split on spaces and run without a shell.",
+        "defaultValue": "dingen"
+      }
+    ]
+  }
+}

@@ -1,0 +1,155 @@
+# Dingen Today for Omarchy
+
+An Omarchy shell plugin that puts your [Dingen](https://github.com/KleijnICT)
+tasks for today in the bar.
+
+- **In the bar:** a check icon with the number of tasks still open today. A
+  red dot means a task is overdue. A quiet dot means Dingen is offline,
+  signed out or not answering.
+- **Click:** Today as the Dingen app shows it. The day's events come first,
+  then the tasks, then *This Evening*. Each task has a box to check it off.
+  A checked-off task stays for 4 seconds, and a second click on its box
+  reopens it. **Open Dingen** is at the bottom.
+- **Right click:** opens Dingen.
+
+The plugin reads and changes tasks only through the Dingen app's own command
+line. It holds no token, never signs in and never talks to a server itself.
+
+Plugin id: `io.github.kleijnict.dingen-today`. It needs Omarchy 4.5 or newer
+and runs inside `omarchy-shell` (no second Quickshell process).
+
+## Dependencies
+
+- **Omarchy 4.5+** (`omarchy-shell`).
+- **Dingen for Linux**, signed in, with the command line this plugin uses (see
+  [The command line it uses](#the-command-line-it-uses)). If `dingen` is
+  missing, too old or signed out, the panel says so and changes nothing.
+- `uwsm-app` (part of Omarchy), to open Dingen.
+- For the tests only: `jq` and Node.js.
+
+## Install
+
+From the Omarchy plugin manager:
+
+```sh
+omarchy plugin add https://github.com/KleijnICT/dingen-app-omarchy-plugin --enable
+```
+
+By hand, as a copy (the shell refuses symlinked plugins):
+
+```sh
+git clone https://github.com/KleijnICT/dingen-app-omarchy-plugin
+omarchy plugin validate dingen-app-omarchy-plugin
+mkdir -p ~/.config/omarchy/plugins/io.github.kleijnict.dingen-today
+cp -r dingen-app-omarchy-plugin/{manifest.json,BarWidget.qml,Service.qml,Model.js,i18n,LICENSE,README.md} \
+  ~/.config/omarchy/plugins/io.github.kleijnict.dingen-today/
+omarchy-shell shell rescanPlugins
+omarchy plugin enable io.github.kleijnict.dingen-today
+```
+
+The widget lands in `centerEnd`, next to the clock. To move it, use for example
+`omarchy bar move io.github.kleijnict.dingen-today --section right`.
+
+## Usage and settings
+
+| Setting              | Default  | What it does                                                                                          |
+| -------------------- | -------- | ----------------------------------------------------------------------------------------------------- |
+| `refreshIntervalSec` | `120`    | How often Today is read in the background (30–3600). Opening the panel always reads it again.         |
+| `command`            | `dingen` | The Dingen executable, with fixed arguments if needed. It is split on spaces and run without a shell. |
+
+Change them in Omarchy's bar settings, or in the widget's entry in
+`~/.config/omarchy/shell.json`:
+
+```json
+{ "id": "io.github.kleijnict.dingen-today", "refreshIntervalSec": 60 }
+```
+
+The plugin also reads Today again right after midnight and after every check,
+when a checked-off task leaves the list. Every command has a 20-second
+deadline, so the shell never waits on it.
+
+The panel follows the Omarchy theme, a transparent bar, and top, bottom,
+left or right bars. On a vertical bar the count is shown as a badge. It
+follows the language picked in Omarchy; it ships English and Dutch.
+
+## The command line it uses
+
+| Command                     | Expected                                                                                     |
+| --------------------------- | -------------------------------------------------------------------------------------------- |
+| `dingen today --json`       | Exit 0 and the JSON below. Not signed in: exit 3 or `{"error":"signed-out"}`.                |
+| `dingen complete <task-id>` | Checks the task off. Exit 0 on success.                                                       |
+| `dingen reopen <task-id>`   | Reopens it. Exit 0 on success.                                                                 |
+| `dingen open`               | Brings Dingen up on Today.                                                                     |
+
+```json
+{
+  "version": 1,
+  "date": "2026-12-02",
+  "account": "Name",
+  "offline": false,
+  "events": [{ "id": "…", "title": "…", "start": "2026-12-02T09:30:00+01:00", "end": "…", "allDay": false, "color": "#4f8fe8", "calendar": "Work" }],
+  "tasks": [{ "id": "…", "title": "…", "evening": false, "overdue": false, "deadline": "2026-12-02", "project": "…", "area": "…", "checklist": { "done": 1, "total": 3 } }]
+}
+```
+
+Tasks come in Today's own order. Everything read is treated as untrusted. At
+most 100 events and 300 tasks are shown, texts are cut at 300 characters, task
+ids must match `[A-Za-z0-9][A-Za-z0-9_-]*`, colours must be `#rrggbb`, and all
+text is drawn as plain text, never as markup.
+
+## Try it without an account
+
+`tests/fake-dingen` stands in for the command line with demo data from
+`tests/fixtures/today.json`. Its state is kept in
+`$XDG_RUNTIME_DIR/dingen-today-fixture/`. Point the widget at it:
+
+```json
+{ "id": "io.github.kleijnict.dingen-today", "command": "/path/to/dingen-app-omarchy-plugin/tests/fake-dingen" }
+```
+
+`env DINGEN_FAKE=offline /path/to/tests/fake-dingen` (or `signed-out`,
+`error`, `empty`, `slow`) shows the other states.
+
+## Development
+
+```sh
+omarchy plugin validate .
+qmllint -I "$OMARCHY_PATH/shell" *.qml
+node tests/model.test.mjs
+```
+
+Without Quickshell's virtual `qs` module on the import path, `qmllint` warns
+that it cannot resolve `qs.Commons` and `qs.Ui`. Those warnings come from the
+import path, not from the plugin's code. To lint with those modules resolved,
+point a scratch directory's `qs/Commons` and `qs/Ui` at the folders in
+`$OMARCHY_PATH/shell` and add it with a second `-I`. Do not put symlinks in
+this repository.
+
+## Update
+
+Installed with `omarchy plugin add`: run `omarchy plugin update io.github.kleijnict.dingen-today`.
+Installed by hand: `git pull` in your clone, copy the files again as in Install,
+then `omarchy-shell shell rescanPlugins`.
+
+## Removal
+
+```sh
+omarchy plugin disable io.github.kleijnict.dingen-today
+omarchy plugin remove io.github.kleijnict.dingen-today
+```
+
+Or by hand: disable it as above, then
+`rm -r ~/.config/omarchy/plugins/io.github.kleijnict.dingen-today` and run
+`omarchy-shell shell rescanPlugins`. If you used the fake command line,
+`rm -r "$XDG_RUNTIME_DIR/dingen-today-fixture"` removes its state. The plugin
+leaves nothing else behind.
+
+## Security
+
+Safe by design: no network access, no downloads, no `sudo`, and no files outside
+the plugin's folder. The only write is the fake command line's state in
+`$XDG_RUNTIME_DIR`. Commands are run as argument lists, never through a shell.
+
+## License
+
+GPL-3.0-or-later, like the other Dingen apps. See [LICENSE](LICENSE).
