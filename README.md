@@ -18,6 +18,8 @@ line. It holds no token, never signs in and never talks to a server itself.
 Plugin id: `io.github.kleijnict.dingen-today`. It needs Omarchy 4.5 or newer
 and runs inside `omarchy-shell` (no second Quickshell process).
 
+![Today in the panel, with demo data](preview.png)
+
 ## Dependencies
 
 - **Omarchy 4.5+** (`omarchy-shell`).
@@ -72,6 +74,13 @@ The panel follows the Omarchy theme, a transparent bar, and top, bottom,
 left or right bars. On a vertical bar the count is shown as a badge. It
 follows the language picked in Omarchy; it ships English and Dutch.
 
+### Keyboard
+
+The plugin answers `omarchy-shell io.github.kleijnict.dingen-today toggle`
+(and `open`, `close`, `refresh`), so you can bind it to a key in
+`~/.config/hypr/bindings.lua`. Clicking a task's title opens that task in
+Dingen; clicking a project opens Dingen on Today.
+
 ## The command line it uses
 
 | Command                     | Expected                                                                                     |
@@ -79,7 +88,7 @@ follows the language picked in Omarchy; it ships English and Dutch.
 | `dingen today --json`       | Exit 0 and the JSON below. Not signed in: exit 3 or `{"error":"signed-out"}`.                |
 | `dingen complete <task-id>` | Checks the task off. Exit 0 on success.                                                       |
 | `dingen reopen <task-id>`   | Reopens it. Exit 0 on success.                                                                 |
-| `dingen open`               | Brings Dingen up on Today.                                                                     |
+| `dingen open today`         | Brings Dingen up on Today (`dingen open task <id>` on one task).                               |
 
 ```json
 {
@@ -92,6 +101,9 @@ follows the language picked in Omarchy; it ships English and Dutch.
 }
 ```
 
+The full format, with `projects`, `tags`, `reminder`, `repeats`, `lastSynced`
+and the error codes (exit 3 signed out, 4 no such task, 1 local data), is in
+[docs/cli.md of Dingen for Linux](https://github.com/KleijnICT/dingen-app-linux/blob/develop/docs/cli.md).
 Tasks come in Today's own order. Everything read is treated as untrusted. At
 most 100 events and 300 tasks are shown, texts are cut at 300 characters, task
 ids must match `[A-Za-z0-9][A-Za-z0-9_-]*`, colours must be `#rrggbb`, and all
