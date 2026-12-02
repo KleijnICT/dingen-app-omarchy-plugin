@@ -38,5 +38,10 @@
   "offlineSince": "Offline: as Dingen last synced, at %1",
   "replica": "Dingen could not read its local data. Open Dingen to see what is wrong.",
   "action.notFound": "That task is no longer there.",
-  "action.failed": "Dingen could not change that task. Open Dingen to try there."
+  "action.failed": "Dingen could not change that task. Open Dingen to try there.",
+  "add.placeholder": "Add to Inbox…",
+  "add.adding": "Adding…",
+  "add.added": "Added to the Inbox: %1",
+  "add.failed": "Dingen could not add that. It is back in the field.",
+  "add.unsupported": "Update Dingen to add tasks from here"
 }

@@ -37,6 +37,19 @@ Item {
   readonly property int overdueCount: Model.overdueCount(tasks)
   readonly property bool ready: status === "ready"
 
+  // Quick entry (`dingen add -- <title>`). canAdd only when today --json
+  // lists "add" in `commands`: a build that does not know `add` reads the
+  // word as a plain start, brings up its window and exits 0, so it is never
+  // tried. addState: "" | "adding" | "added" | "signed-out" | "replica" |
+  // "failed"; lastAdded: the title of the last task added.
+  property var commands: null
+  readonly property bool canAdd: ready && commands !== null && commands.indexOf("add") !== -1
+  property string addState: ""
+  property string lastAdded: ""
+  // The title that could not be added, so the field can get it back.
+  property string failedTitle: ""
+  property var _addQueue: []
+
   // id -> time the check stops lingering (ms).
   property var lingering: ({})
   readonly property int lingerMs: 4000
@@ -154,6 +167,35 @@ Item {
     Quickshell.execDetached(["uwsm-app", "--"].concat(args))
   }
 
+  // Adds a task with this title to the Inbox. Returns false when there is
+  // nothing to add or the app cannot take it.
+  function add(title) {
+    var clean = Model.captureTitle(title)
+    if (clean === "" || !root.canAdd) return false
+    root._addQueue = root._addQueue.concat([clean])
+    root.addState = "adding"
+    runNextAdd()
+    return true
+  }
+
+  function runNextAdd() {
+    if (addProcess.running || root._addQueue.length === 0) return
+    addProcess.title = root._addQueue[0]
+    root._addQueue = root._addQueue.slice(1)
+    // `--` ends the options: a title that starts with a dash stays a title.
+    addProcess.command = root.argv(["add", "--", addProcess.title])
+    addProcess.running = true
+    addWatchdog.restart()
+  }
+
+  function addErrorCode(exitCode, stdout, stderr) {
+    var code = ""
+    try { code = String(JSON.parse(stdout).error || "") } catch (e) { code = "" }
+    if (code === "signed-out" || exitCode === 3) return "signed-out"
+    if (code === "replica" || exitCode === 1) return "replica"
+    return "failed"
+  }
+
   function actionErrorCode(exitCode, stdout) {
     var code = ""
     try { code = String(JSON.parse(stdout).error || "") } catch (e) { code = "" }
@@ -179,6 +221,7 @@ Item {
       root.projects = parsed.projects
       root.lastSynced = parsed.lastSynced
       root.area = parsed.area
+      root.commands = parsed.commands
       root.offline = parsed.offline
       root.account = parsed.account
       root.date = parsed.date
@@ -268,6 +311,21 @@ Item {
   }
 
   Timer {
+    id: addWatchdog
+    interval: 20000
+    repeat: false
+    onTriggered: if (addProcess.running) addProcess.running = false
+  }
+
+  // "added" shows for a moment, then the field is just a field again.
+  Timer {
+    id: addStateTimer
+    interval: 2500
+    repeat: false
+    onTriggered: if (root.addState === "added") root.addState = ""
+  }
+
+  Timer {
     id: actionErrorTimer
     interval: 5000
     repeat: false
@@ -307,6 +365,38 @@ Item {
         root._refreshAgain = false
         Qt.callLater(root.refresh)
       }
+    }
+  }
+
+  Process {
+    id: addProcess
+    property string title: ""
+    property string out: ""
+    property string err: ""
+    running: false
+    onStarted: { addProcess.out = ""; addProcess.err = "" }
+    stdout: StdioCollector { id: addOut; waitForEnd: true; onStreamFinished: addProcess.out = text }
+    stderr: StdioCollector { id: addErr; waitForEnd: true; onStreamFinished: addProcess.err = text }
+    onExited: function(exitCode) {
+      addWatchdog.stop()
+      var stdout = String(addOut.text || addProcess.out || "")
+      var stderr = String(addErr.text || addProcess.err || "")
+      var answer = null
+      try { answer = JSON.parse(stdout) } catch (e) { answer = null }
+      if (exitCode === 0 && answer && answer.ok === true) {
+        root.lastAdded = addProcess.title
+        if (root._addQueue.length === 0) {
+          root.addState = "added"
+          addStateTimer.restart()
+        }
+      } else {
+        var code = root.addErrorCode(exitCode, stdout, stderr)
+        root.failedTitle = addProcess.title
+        root.addState = code
+        root._addQueue = []
+        console.warn("dingen-today: add exited", exitCode, Model.text(stderr, 200))
+      }
+      root.runNextAdd()
     }
   }
 

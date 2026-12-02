@@ -158,10 +158,30 @@ function parseToday(raw) {
     running: data.running === true,
     lastSynced: time(data.lastSynced),
     area: text(data.area, 80),
+    commands: commands(data.commands),
     events: events,
     projects: projects,
     tasks: tasks
   }
+}
+
+// The commands the app says it has, or null when it does not say (a build
+// from before that field): then they are found out by trying.
+function commands(value) {
+  if (!Array.isArray(value)) return null
+  var out = []
+  for (var i = 0; i < value.length && out.length < 32; i++)
+    if (typeof value[i] === "string" && /^[a-z][a-z-]{0,31}$/.test(value[i])) out.push(value[i])
+  return out
+}
+
+var MAX_TITLE = 500
+
+// A title typed into the quick-entry field, ready for `dingen add -- <title>`:
+// one line, trimmed, at most MAX_TITLE characters, or "" when nothing is left.
+function captureTitle(value) {
+  var s = String(value || "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim()
+  return s.length > MAX_TITLE ? s.substring(0, MAX_TITLE) : s
 }
 
 function openCount(tasks) {

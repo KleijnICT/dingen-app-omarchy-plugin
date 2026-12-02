@@ -10,6 +10,10 @@ tasks for today in the bar.
   then the tasks, then *This Evening*. Each task has a box to check it off.
   A checked-off task stays for 4 seconds, and a second click on its box
   reopens it. **Open Dingen** is at the bottom.
+- **Add to Inbox:** a field at the top of the panel. Type, press Enter, and
+  the text becomes a task in Dingen's Inbox. The field empties and keeps
+  focus for the next one, and a short line confirms it. Escape closes the
+  panel.
 - **Right click:** opens Dingen.
 
 The plugin reads and changes tasks only through the Dingen app's own command
@@ -78,7 +82,10 @@ follows the language picked in Omarchy; it ships English and Dutch.
 
 The plugin answers `omarchy-shell io.github.kleijnict.dingen-today toggle`
 (and `open`, `close`, `refresh`), so you can bind it to a key in
-`~/.config/hypr/bindings.lua`. Clicking a task's title opens that task in
+`~/.config/hypr/bindings.lua`. The panel opens with the keyboard in the Add
+field, so a keybind is a quick capture: the key, the text, Enter, Escape.
+`omarchy-shell io.github.kleijnict.dingen-today add "Buy milk"` adds a task from
+a script. Clicking a task's title opens that task in
 Dingen; clicking a project opens Dingen on Today.
 
 ## The command line it uses
@@ -88,6 +95,7 @@ Dingen; clicking a project opens Dingen on Today.
 | `dingen today --json`       | Exit 0 and the JSON below. Not signed in: exit 3 or `{"error":"signed-out"}`.                |
 | `dingen complete <task-id>` | Checks the task off. Exit 0 on success.                                                       |
 | `dingen reopen <task-id>`   | Reopens it. Exit 0 on success.                                                                 |
+| `dingen add -- <title>`     | Adds a task to the Inbox. Exit 0 with `{"version":1,"ok":true,"id":…,"title":…}`.          |
 | `dingen open today`         | Brings Dingen up on Today (`dingen open task <id>` on one task).                               |
 
 ```json
@@ -104,7 +112,10 @@ Dingen; clicking a project opens Dingen on Today.
 The full format, with `projects`, `tags`, `reminder`, `repeats`, `lastSynced`
 and the error codes (exit 3 signed out, 4 no such task, 1 local data), is in
 [docs/cli.md of Dingen for Linux](https://github.com/KleijnICT/dingen-app-linux/blob/develop/docs/cli.md).
-Tasks come in Today's own order. Everything read is treated as untrusted. At
+Tasks come in Today's own order. The plugin calls `add` only when `today --json`
+lists it in `commands`. A Dingen from before that field reads an unknown word as a
+plain start (it brings up its window), so the field then only says to update
+Dingen. Typed titles are made one line and cut at 500 characters. Everything read is treated as untrusted. At
 most 100 events and 300 tasks are shown, texts are cut at 300 characters, task
 ids must match `[A-Za-z0-9][A-Za-z0-9_-]*`, colours must be `#rrggbb`, and all
 text is drawn as plain text, never as markup.
@@ -142,6 +153,8 @@ this repository.
 Installed with `omarchy plugin add`: run `omarchy plugin update io.github.kleijnict.dingen-today`.
 Installed by hand: `git pull` in your clone, copy the files again as in Install,
 then `omarchy-shell shell rescanPlugins`.
+On Omarchy 4.5 the running shell can keep the plugin's previous QML after an
+update; `omarchy restart shell` (or logging in again) loads the new one.
 
 ## Removal
 

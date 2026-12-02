@@ -6,7 +6,7 @@
 # docs/cli.md in dingen-app-linux describes. Its state lives in
 # $XDG_RUNTIME_DIR/dingen-today-fixture/ (per user, never /tmp); remove that
 # directory to start again. DINGEN_FAKE=signed-out|offline|error|slow|empty
-# shows the other states.
+# shows the other states; DINGEN_FAKE=no-add a build without `add`.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 STATE="${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/dingen-today-fixture"
@@ -27,7 +27,7 @@ case "${1:-}" in
     OFFLINE=false; [ "${DINGEN_FAKE:-}" = offline ] && OFFLINE=true
     sed -e "s/@TODAY@/$TODAY/g" -e "s/@YESTERDAY@/$YESTERDAY/g" -e "s/\"offline\": false/\"offline\": $OFFLINE/" \
       "$HERE/fixtures/today.json" \
-      | jq -c --rawfile done "$DONE" '($done | split("\n") | map(select(. != ""))) as $d | .tasks |= map(select(.id as $i | $d | index($i) | not))'
+      | jq -c --rawfile done "$DONE" --arg noadd "${DINGEN_FAKE:-}" '($done | split("\n") | map(select(. != ""))) as $d | .tasks |= map(select(.id as $i | $d | index($i) | not)) | if $noadd == "no-add" then . else .commands = ["today","complete","reopen","open","add"] end'
     ;;
   complete)
     valid_id "${2:-}" || { echo "dingen: no such task" >&2; exit 1; }
@@ -44,5 +44,20 @@ case "${1:-}" in
     printf '{"version":1,"ok":true,"id":"%s","status":"open","changed":%s,"pushed":null}\n' "$2" "$CHANGED"
     ;;
   open) echo '{"version":1,"ok":true}' ;;
+  add)
+    # `add -- <title>`: the title goes to $STATE/added (it would land in the
+    # Inbox, so Today does not change). DINGEN_FAKE=no-add answers as a
+    # build without the command.
+    # A build without `add` (no "commands" in today --json) would open its
+    # window here; the plugin never calls it then.
+    [ "${DINGEN_FAKE:-}" = no-add ] && { echo "fake-dingen: add called on a build without it" >&2; exit 0; }
+    [ "${2:-}" = "--" ] && shift
+    T=$(printf '%s' "${2:-}" | tr '\n\t' '  ' | sed 's/^ *//; s/ *$//')
+    [ -n "$T" ] || { echo "usage: dingen add [--when …] [--notes TEXT] [--] TITLE" >&2; exit 2; }
+    set -- add "$T"
+    printf '%s\n' "$2" >> "$STATE/added"
+    N=$(wc -l < "$STATE/added")
+    jq -cn --arg t "$2" --arg id "fake$N" '{version:1,ok:true,id:$id,title:$t,pushed:null}'
+    ;;
   *) echo "usage: dingen today --json | complete <id> | reopen <id> | open" >&2; exit 2 ;;
 esac

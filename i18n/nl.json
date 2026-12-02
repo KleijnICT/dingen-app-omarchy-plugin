@@ -38,5 +38,10 @@
   "offlineSince": "Offline: zoals Dingen het laatst synchroniseerde, om %1",
   "replica": "Dingen kon zijn lokale gegevens niet lezen. Open Dingen om te zien wat er mis is.",
   "action.notFound": "Die taak is er niet meer.",
-  "action.failed": "Dingen kon die taak niet wijzigen. Open Dingen om het daar te proberen."
+  "action.failed": "Dingen kon die taak niet wijzigen. Open Dingen om het daar te proberen.",
+  "add.placeholder": "Toevoegen aan Inbox…",
+  "add.adding": "Toevoegen…",
+  "add.added": "Toegevoegd aan de Inbox: %1",
+  "add.failed": "Dingen kon dat niet toevoegen. Het staat weer in het veld.",
+  "add.unsupported": "Werk Dingen bij om hier taken toe te voegen"
 }

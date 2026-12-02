@@ -44,6 +44,7 @@ Ui.BarWidget {
 
   readonly property string status: service ? service.status : "loading"
   readonly property bool ready: status === "ready"
+  readonly property bool canAdd: service ? service.canAdd === true : false
   readonly property int openCount: service ? service.openCount : 0
   readonly property int overdueCount: service ? service.overdueCount : 0
   readonly property bool offline: service ? service.offline === true : false
@@ -132,6 +133,18 @@ Ui.BarWidget {
     return strings.t("offlineSince").arg(when)
   }
 
+  function addNote(state) {
+    switch (String(state || "")) {
+    case "adding": return strings.t("add.adding")
+    case "added": return strings.t("add.added").arg(root.service ? root.service.lastAdded : "")
+    case "unsupported": return strings.t("add.unsupported")
+    case "signed-out": return strings.t("signedOutTitle")
+    case "replica": return strings.t("replica")
+    case "failed": return strings.t("add.failed")
+    }
+    return ""
+  }
+
   function errorText(code) {
     switch (String(code || "")) {
     case "": return ""
@@ -151,13 +164,15 @@ Ui.BarWidget {
   }
 
   // `omarchy-shell io.github.kleijnict.dingen-today toggle` (or open, close,
-  // refresh): for a keybind.
+  // refresh, add <title>): for a keybind or a script.
   Commons.ShellIpc {
     target: root.pluginId
     function toggle(): void { root.togglePopup() }
     function open(): void { if (!root.popupOpen) root.togglePopup() }
     function close(): void { root.close() }
     function refresh(): void { if (root.service) root.service.refresh() }
+    // Adds a task to the Inbox, as Enter in the panel's field does.
+    function add(title: string): bool { return root.service ? root.service.add(title) : false }
   }
 
   // ---------------------------------------------------------------- bar
@@ -495,12 +510,16 @@ Ui.BarWidget {
     }
   }
 
-  Ui.PopupCard {
+  // A KeyboardPanel rather than a PopupCard: it takes the keyboard when it
+  // opens, so a keybind (IPC toggle) opens straight into the Add field.
+  Ui.KeyboardPanel {
     id: popup
     anchorItem: root
     bar: root.bar
     owner: root
+    centerOnBar: false
     open: root.popupOpen && !root.underFullscreen
+    focusTarget: addField.visible ? addField : null
     contentWidth: popup.fittedContentWidth(Commons.Style.space(340))
     contentHeight: popup.fittedContentHeight(list.implicitHeight, Commons.Style.space(620))
 
@@ -542,6 +561,50 @@ Ui.BarWidget {
             text: new Date().toLocaleDateString(root.locale, "dddd d MMMM")
             color: root.muted
             font.pixelSize: root.fonts.bodySmall
+          }
+        }
+
+        // Quick entry: Enter adds the text to the Inbox and leaves the field
+        // empty and focused for the next one.
+        Item {
+          visible: root.ready
+          width: parent.width
+          height: addField.height + Commons.Style.space(8)
+
+          Ui.TextField {
+            id: addField
+            x: Commons.Style.space(4)
+            y: Commons.Style.space(2)
+            width: parent.width - Commons.Style.space(8)
+            enabled: root.canAdd
+            foreground: root.foreground
+            font.family: root.fontFamily
+            font.pixelSize: root.fonts.body
+            placeholderText: root.canAdd ? strings.t("add.placeholder") : strings.t("add.unsupported")
+            maximumLength: Model.MAX_TITLE
+            Keys.onEscapePressed: function(event) { root.close(); event.accepted = true }
+            onAccepted: {
+              if (root.service && root.service.add(addField.text)) addField.clear()
+              addField.forceActiveFocus()
+            }
+          }
+        }
+
+        PlainText {
+          id: addNote
+          readonly property string addState: root.service ? root.service.addState : ""
+          visible: root.ready && text !== ""
+          x: Commons.Style.space(8)
+          width: parent.width - Commons.Style.space(16)
+          text: root.addNote(addState)
+          color: addState === "added" || addState === "adding" ? root.muted : root.urgent
+          font.pixelSize: root.fonts.caption
+          wrapMode: Text.WordWrap
+          elide: Text.ElideNone
+          // A title that could not be added goes back into an empty field.
+          onAddStateChanged: {
+            var failed = addState !== "" && addState !== "adding" && addState !== "added"
+            if (failed && addField.text === "" && root.service) addField.text = root.service.failedTitle
           }
         }
 

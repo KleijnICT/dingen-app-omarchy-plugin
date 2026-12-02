@@ -7,7 +7,7 @@ import vm from "node:vm"
 const here = new URL(".", import.meta.url).pathname
 const source = readFileSync(here + "../Model.js", "utf8").replace(/^\.pragma library\s*/, "")
 const M = {}
-vm.runInNewContext(source + "\nObject.assign(out, { parseToday, openCount, overdueCount, mergeLingering, argv, isId, text, dayKey })", { out: M })
+vm.runInNewContext(source + "\nObject.assign(out, { captureTitle, MAX_TITLE, parseToday, openCount, overdueCount, mergeLingering, argv, isId, text, dayKey })", { out: M })
 // Values from the vm realm compare by content.
 const plain = (v) => JSON.parse(JSON.stringify(v))
 
@@ -63,4 +63,14 @@ const merged = M.mergeLingering([{ id: "a", done: false }, { id: "c", done: fals
 assert.deepEqual(plain(merged.map(t => t.id + (t.done ? "+" : ""))), ["a", "b+", "c"])
 
 assert.deepEqual(plain(M.argv("  env DINGEN_FAKE=offline  /x/dingen ")), ["env", "DINGEN_FAKE=offline", "/x/dingen"])
+// Quick entry: one trimmed line, bounded; a leading dash stays (after `--`).
+assert.equal(M.captureTitle("  Buy\nmilk\t now  "), "Buy milk now")
+assert.equal(M.captureTitle("   "), "")
+assert.equal(M.captureTitle("--help"), "--help")
+assert.equal(M.captureTitle("x".repeat(2000)).length, M.MAX_TITLE)
+// The commands the app lists, or null when it does not list them.
+assert.deepEqual(plain(today.commands), ["today", "complete", "reopen", "open", "add"])
+assert.equal(M.parseToday(JSON.stringify({ version: 1, tasks: [] })).commands, null)
+assert.deepEqual(plain(M.parseToday(JSON.stringify({ version: 1, commands: ["today", "add", "Bad Name", 3] })).commands), ["today", "add"])
+
 console.log("model tests: ok")
