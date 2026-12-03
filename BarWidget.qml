@@ -17,9 +17,9 @@ import "Model.js" as Model
 // PluginBarApi facade (`bar`).
 Ui.BarWidget {
   id: root
-  moduleName: "io.github.kleijnict.dingen-today"
+  moduleName: "app.dingen.oma.plugin"
 
-  readonly property string pluginId: "io.github.kleijnict.dingen-today"
+  readonly property string pluginId: "app.dingen.oma.plugin"
   // The PluginBarApi facade, the theme's font tokens and popup colours, read
   // untyped: they are QtObjects whose members tooling cannot see.
   readonly property var api: root.bar
@@ -163,7 +163,7 @@ Ui.BarWidget {
     return strings.t("deadline").arg(d.toLocaleDateString(root.locale, "d MMM"))
   }
 
-  // `omarchy-shell io.github.kleijnict.dingen-today toggle` (or open, close,
+  // `omarchy-shell app.dingen.oma.plugin toggle` (or open, close,
   // refresh, add <title>): for a keybind or a script.
   Commons.ShellIpc {
     target: root.pluginId

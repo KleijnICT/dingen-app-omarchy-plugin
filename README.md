@@ -19,7 +19,7 @@ tasks for today in the bar.
 The plugin reads and changes tasks only through the Dingen app's own command
 line. It holds no token, never signs in and never talks to a server itself.
 
-Plugin id: `io.github.kleijnict.dingen-today`. It needs Omarchy 4.5 or newer
+Plugin id: `app.dingen.oma.plugin`. It needs Omarchy 4.5 or newer
 and runs inside `omarchy-shell` (no second Quickshell process).
 
 ![Today in the panel, with demo data](preview.png)
@@ -46,15 +46,15 @@ By hand, as a copy (the shell refuses symlinked plugins):
 ```sh
 git clone https://github.com/KleijnICT/dingen-app-omarchy-plugin
 omarchy plugin validate dingen-app-omarchy-plugin
-mkdir -p ~/.config/omarchy/plugins/io.github.kleijnict.dingen-today
+mkdir -p ~/.config/omarchy/plugins/app.dingen.oma.plugin
 cp -r dingen-app-omarchy-plugin/{manifest.json,BarWidget.qml,Service.qml,Model.js,i18n,LICENSE,README.md} \
-  ~/.config/omarchy/plugins/io.github.kleijnict.dingen-today/
+  ~/.config/omarchy/plugins/app.dingen.oma.plugin/
 omarchy-shell shell rescanPlugins
-omarchy plugin enable io.github.kleijnict.dingen-today
+omarchy plugin enable app.dingen.oma.plugin
 ```
 
 The widget lands in `centerEnd`, next to the clock. To move it, use for example
-`omarchy bar move io.github.kleijnict.dingen-today --section right`.
+`omarchy bar move app.dingen.oma.plugin --section right`.
 
 ## Usage and settings
 
@@ -67,7 +67,7 @@ Change them in Omarchy's bar settings, or in the widget's entry in
 `~/.config/omarchy/shell.json`:
 
 ```json
-{ "id": "io.github.kleijnict.dingen-today", "refreshIntervalSec": 60 }
+{ "id": "app.dingen.oma.plugin", "refreshIntervalSec": 60 }
 ```
 
 The plugin also reads Today again right after midnight and after every check,
@@ -80,13 +80,23 @@ follows the language picked in Omarchy; it ships English and Dutch.
 
 ### Keyboard
 
-The plugin answers `omarchy-shell io.github.kleijnict.dingen-today toggle`
+The plugin answers `omarchy-shell app.dingen.oma.plugin toggle`
 (and `open`, `close`, `refresh`), so you can bind it to a key in
-`~/.config/hypr/bindings.lua`. The panel opens with the keyboard in the Add
-field, so a keybind is a quick capture: the key, the text, Enter, Escape.
-`omarchy-shell io.github.kleijnict.dingen-today add "Buy milk"` adds a task from
-a script. Clicking a task's title opens that task in
-Dingen; clicking a project opens Dingen on Today.
+`~/.config/hypr/bindings.lua`, for example:
+
+```lua
+o.bind("SUPER + ALT + D", "Dingen Today", "omarchy-shell app.dingen.oma.plugin toggle")
+```
+
+Pick a key that is still free (`omarchy menu keybindings --print` lists the
+ones in use). The panel opens with the keyboard in the Add field, so a keybind
+is a quick capture: the key, the text, Enter, Escape.
+`omarchy-shell app.dingen.oma.plugin add "Buy milk"` adds a task from a
+script. Clicking a task's title opens that task in Dingen; clicking a project
+opens Dingen on Today.
+
+Before version 0.2.0 the plugin id was `io.github.kleijnict.dingen-today`.
+Update a keybind or script that still uses it.
 
 ## The command line it uses
 
@@ -127,7 +137,7 @@ text is drawn as plain text, never as markup.
 `$XDG_RUNTIME_DIR/dingen-today-fixture/`. Point the widget at it:
 
 ```json
-{ "id": "io.github.kleijnict.dingen-today", "command": "/path/to/dingen-app-omarchy-plugin/tests/fake-dingen" }
+{ "id": "app.dingen.oma.plugin", "command": "/path/to/dingen-app-omarchy-plugin/tests/fake-dingen" }
 ```
 
 `env DINGEN_FAKE=offline /path/to/tests/fake-dingen` (or `signed-out`,
@@ -150,7 +160,7 @@ this repository.
 
 ## Update
 
-Installed with `omarchy plugin add`: run `omarchy plugin update io.github.kleijnict.dingen-today`.
+Installed with `omarchy plugin add`: run `omarchy plugin update app.dingen.oma.plugin`.
 Installed by hand: `git pull` in your clone, copy the files again as in Install,
 then `omarchy-shell shell rescanPlugins`.
 On Omarchy 4.5 the running shell can keep the plugin's previous QML after an
@@ -159,12 +169,12 @@ update; `omarchy restart shell` (or logging in again) loads the new one.
 ## Removal
 
 ```sh
-omarchy plugin disable io.github.kleijnict.dingen-today
-omarchy plugin remove io.github.kleijnict.dingen-today
+omarchy plugin disable app.dingen.oma.plugin
+omarchy plugin remove app.dingen.oma.plugin
 ```
 
 Or by hand: disable it as above, then
-`rm -r ~/.config/omarchy/plugins/io.github.kleijnict.dingen-today` and run
+`rm -r ~/.config/omarchy/plugins/app.dingen.oma.plugin` and run
 `omarchy-shell shell rescanPlugins`. If you used the fake command line,
 `rm -r "$XDG_RUNTIME_DIR/dingen-today-fixture"` removes its state. The plugin
 leaves nothing else behind.
