@@ -158,6 +158,13 @@ point a scratch directory's `qs/Commons` and `qs/Ui` at the folders in
 `$OMARCHY_PATH/shell` and add it with a second `-I`. Do not put symlinks in
 this repository.
 
+`preview.png` is made with `tests/preview/render.sh`. It renders the real
+`BarWidget.qml` offscreen (`QT_QPA_PLATFORM=offscreen`, Qt's `qml` tool) with
+the demo data in `tests/preview/today.json`. Small stand-ins in
+`tests/preview/qs/` replace Omarchy's `qs.Commons` and `qs.Ui`, using the stock
+tokyo-night colours. Nothing appears on screen and no shell is needed. The
+stand-ins approximate Omarchy's look; the real panel follows the theme you use.
+
 ## Update
 
 Installed with `omarchy plugin add`: run `omarchy plugin update app.dingen.oma.plugin`.

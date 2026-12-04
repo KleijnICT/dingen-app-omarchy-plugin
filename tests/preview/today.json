@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "app": "fixture",
+  "date": "@TODAY@",
+  "account": "demo@example.com",
+  "running": true,
+  "offline": false,
+  "lastSynced": "@TODAY@T07:58:12.000Z",
+  "area": null,
+  "events": [
+    {
+      "id": "e3",
+      "title": "Paper collection",
+      "allDay": true,
+      "start": null,
+      "end": null,
+      "calendar": "Home",
+      "color": "#3c9a4f",
+      "colorName": "green",
+      "location": null
+    },
+    {
+      "id": "e1",
+      "title": "Stand-up",
+      "allDay": false,
+      "start": "@TODAY@T09:30",
+      "end": "@TODAY@T09:45",
+      "calendar": "Work",
+      "color": "#2f7de1",
+      "colorName": "blue",
+      "location": null
+    },
+    {
+      "id": "e2",
+      "title": "Lunch with Sanne",
+      "allDay": false,
+      "start": "@TODAY@T12:30",
+      "end": "@TODAY@T13:30",
+      "calendar": "Home",
+      "color": "#d98a1c",
+      "colorName": "orange",
+      "location": "De Kas"
+    }
+  ],
+  "projects": [
+    {
+      "id": "p1",
+      "title": "Garden makeover",
+      "area": "Home",
+      "deadline": null
+    }
+  ],
+  "tasks": [
+    {
+      "id": "t1",
+      "title": "Send the invoice to Bakkerij de Vries",
+      "evening": false,
+      "overdue": true,
+      "deadline": "@YESTERDAY@",
+      "project": "Administration",
+      "area": "Work",
+      "checklist": null,
+      "tags": [],
+      "reminder": null,
+      "repeats": false
+    },
+    {
+      "id": "t2",
+      "title": "Review the Omarchy plugin",
+      "evening": false,
+      "overdue": false,
+      "deadline": "@TODAY@",
+      "project": "Dingen",
+      "area": "Work",
+      "checklist": {
+        "done": 1,
+        "total": 3
+      },
+      "tags": [
+        "review"
+      ],
+      "reminder": "14:00",
+      "repeats": false
+    },
+    {
+      "id": "t3",
+      "title": "Call the garage about the tyres",
+      "evening": false,
+      "overdue": false,
+      "deadline": null,
+      "project": null,
+      "area": "Home",
+      "checklist": null,
+      "tags": [
+        "errands"
+      ],
+      "reminder": null,
+      "repeats": false
+    },
+    {
+      "id": "t5",
+      "title": "Read a chapter",
+      "evening": true,
+      "overdue": false,
+      "deadline": null,
+      "project": null,
+      "area": "Home",
+      "checklist": null,
+      "tags": [],
+      "reminder": null,
+      "repeats": true
+    },
+    {
+      "id": "t6",
+      "title": "Plan the weekend",
+      "evening": true,
+      "overdue": false,
+      "deadline": null,
+      "project": null,
+      "area": null,
+      "checklist": null,
+      "tags": [],
+      "reminder": "20:30",
+      "repeats": false
+    }
+  ]
+}
