@@ -11,6 +11,50 @@ var MAX_EVENTS = 100
 var MAX_TASKS = 300
 var MAX_PROJECTS = 50
 var MAX_TEXT = 300
+// Byte limits while a command's output is read, before anything is parsed:
+// today --json (MAX_INPUT), the short JSON answer of add/complete/reopen,
+// and the stderr kept of any of them.
+var MAX_ANSWER = 64 * 1024
+var MAX_STDERR = 16 * 1024
+
+// The number of bytes this text takes as UTF-8. A lone surrogate counts as
+// the three bytes of its replacement character.
+function utf8Length(value) {
+  var s = String(value || "")
+  var n = 0
+  for (var i = 0; i < s.length; i++) {
+    var c = s.charCodeAt(i)
+    if (c < 0x80) n += 1
+    else if (c < 0x800) n += 2
+    else if (c >= 0xd800 && c <= 0xdbff && i + 1 < s.length) {
+      var d = s.charCodeAt(i + 1)
+      if (d >= 0xdc00 && d <= 0xdfff) { n += 4; i++ } else n += 3
+    } else n += 3
+  }
+  return n
+}
+
+// The longest start of this text that fits in max UTF-8 bytes, without
+// splitting a surrogate pair.
+function utf8Prefix(value, max) {
+  var s = String(value || "")
+  var n = 0
+  for (var i = 0; i < s.length; i++) {
+    var c = s.charCodeAt(i)
+    var size = 3
+    var width = 1
+    if (c < 0x80) size = 1
+    else if (c < 0x800) size = 2
+    else if (c >= 0xd800 && c <= 0xdbff && i + 1 < s.length) {
+      var d = s.charCodeAt(i + 1)
+      if (d >= 0xdc00 && d <= 0xdfff) { size = 4; width = 2 }
+    }
+    if (n + size > max) return s.substring(0, i)
+    n += size
+    i += width - 1
+  }
+  return s
+}
 
 function text(value, max) {
   if (value === undefined || value === null) return ""
