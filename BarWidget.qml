@@ -37,9 +37,10 @@ Ui.BarWidget {
   readonly property color urgent: api ? api.urgent : Commons.Color.urgent
   readonly property string fontFamily: api ? api.fontFamily : fonts.family
 
-  // Omarchy 4.6+ tells a widget when a fullscreen window covers its bar; on
-  // 4.5 neither place has it and this stays false.
-  readonly property bool underFullscreen: root["underFullscreen"] === true
+  // Omarchy 4.6+ sets the base BarWidget's underFullscreen when a fullscreen
+  // window covers the bar. Read by name so 4.5, which has neither it nor the
+  // bar facade's, still loads the widget; there this stays false.
+  readonly property bool coveredByFullscreen: root["underFullscreen"] === true
     || (api ? api["underFullscreen"] === true : false)
 
   readonly property string status: service ? service.status : "loading"
@@ -69,7 +70,7 @@ Ui.BarWidget {
 
   onServiceChanged: configureService()
   onSettingsChanged: configureService()
-  onUnderFullscreenChanged: if (underFullscreen) root.close()
+  onCoveredByFullscreenChanged: if (coveredByFullscreen) root.close()
 
   function openDingen(taskId) {
     root.popupOpen = false
@@ -109,7 +110,7 @@ Ui.BarWidget {
     if (task.project !== "") parts.push(task.project)
     else if (task.area !== "") parts.push(task.area)
     if (task.checklist) parts.push(task.checklist.done + "/" + task.checklist.total)
-    for (var i = 0; i < task.tags.length && i < 3; i++) parts.push("#" + task.tags[i])
+    for (let i = 0; i < task.tags.length && i < 3; i++) parts.push("#" + task.tags[i])
     return parts.join(" · ")
   }
 
@@ -117,7 +118,7 @@ Ui.BarWidget {
   function taskMarks(task) {
     var parts = []
     if (task.reminder !== "") {
-      var at = new Date(Model.dayKey(new Date()) + "T" + task.reminder)
+      let at = new Date(Model.dayKey(new Date()) + "T" + task.reminder)
       parts.push("󰀠 " + (isNaN(at.getTime()) ? task.reminder : at.toLocaleTimeString(root.locale, Locale.ShortFormat)))
     }
     if (task.repeats) parts.push("󰑖")
@@ -518,7 +519,7 @@ Ui.BarWidget {
     bar: root.bar
     owner: root
     centerOnBar: false
-    open: root.popupOpen && !root.underFullscreen
+    open: root.popupOpen && !root.coveredByFullscreen
     focusTarget: addField.visible ? addField : null
     contentWidth: popup.fittedContentWidth(Commons.Style.space(340))
     contentHeight: popup.fittedContentHeight(list.implicitHeight, Commons.Style.space(620))
