@@ -96,7 +96,7 @@ Item {
   }
 
   function findTask(id) {
-    for (var i = 0; i < root.tasks.length; i++) if (root.tasks[i].id === id) return i
+    for (let i = 0; i < root.tasks.length; i++) if (root.tasks[i].id === id) return i
     return -1
   }
 
@@ -105,7 +105,7 @@ Item {
     if (i < 0) return
     var next = root.tasks.slice()
     var copy = {}
-    for (var k in next[i]) copy[k] = next[i][k]
+    for (let k in next[i]) copy[k] = next[i][k]
     copy.done = done
     next[i] = copy
     root.tasks = next
@@ -113,7 +113,7 @@ Item {
 
   function setLingering(id, on) {
     var next = ({})
-    for (var k in root.lingering) if (k !== id) next[k] = root.lingering[k]
+    for (let k in root.lingering) if (k !== id) next[k] = root.lingering[k]
     if (on) next[id] = Date.now() + root.lingerMs
     root.lingering = next
     lingerTimer.running = Object.keys(next).length > 0
@@ -279,7 +279,7 @@ Item {
       var keep = ({})
       var gone = ({})
       var any = false
-      for (var id in root.lingering) {
+      for (let id in root.lingering) {
         if (root.lingering[id] > now) keep[id] = root.lingering[id]
         else { gone[id] = true; any = true }
       }
@@ -385,14 +385,14 @@ Item {
       try { answer = JSON.parse(stdout) } catch (e) { answer = null }
       if (exitCode === 0 && answer && answer.ok === true) {
         // The title as Dingen saved it, when it says.
-        var saved = typeof answer.title === "string" ? Model.text(answer.title) : ""
+        let saved = typeof answer.title === "string" ? Model.text(answer.title) : ""
         root.lastAdded = saved !== "" ? saved : addProcess.title
         if (root._addQueue.length === 0) {
           root.addState = "added"
           addStateTimer.restart()
         }
       } else {
-        var code = root.addErrorCode(exitCode, stdout, stderr)
+        let code = root.addErrorCode(exitCode, stdout, stderr)
         root.failedTitle = addProcess.title
         root.addState = code
         root._addQueue = []

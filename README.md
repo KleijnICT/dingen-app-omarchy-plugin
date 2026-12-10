@@ -27,9 +27,13 @@ and runs inside `omarchy-shell` (no second Quickshell process).
 ## Dependencies
 
 - **Omarchy 4.5+** (`omarchy-shell`).
-- **Dingen for Linux**, signed in, with the command line this plugin uses (see
-  [The command line it uses](#the-command-line-it-uses)). If `dingen` is
-  missing, too old or signed out, the panel says so and changes nothing.
+- **Dingen for Linux 1.0.0-rc.1 or newer**, installed and signed in. That
+  version brought the command line this plugin uses (see
+  [The command line it uses](#the-command-line-it-uses)). Install it first, as
+  [its README describes](https://github.com/KleijnICT/dingen-app-linux#installing),
+  from the [releases page](https://github.com/KleijnICT/dingen-app-linux/releases).
+  If `dingen` is missing, too old or signed out, the panel says so and changes
+  nothing.
 - `uwsm-app` (part of Omarchy), to open Dingen.
 - For the tests only: `jq` and Node.js.
 
@@ -41,10 +45,10 @@ From the Omarchy plugin manager:
 omarchy plugin add https://github.com/KleijnICT/dingen-app-omarchy-plugin --enable
 ```
 
-By hand, as a copy (the shell refuses symlinked plugins):
+By hand, as a copy (the shell refuses symlinked plugins), from a clone of
+this repository in `dingen-app-omarchy-plugin`:
 
 ```sh
-git clone https://github.com/KleijnICT/dingen-app-omarchy-plugin
 omarchy plugin validate dingen-app-omarchy-plugin
 mkdir -p ~/.config/omarchy/plugins/app.dingen.oma.plugin
 cp -r dingen-app-omarchy-plugin/{manifest.json,BarWidget.qml,Service.qml,Model.js,i18n,LICENSE,README.md} \
@@ -121,7 +125,7 @@ Update a keybind or script that still uses it.
 
 The full format, with `projects`, `tags`, `reminder`, `repeats`, `lastSynced`
 and the error codes (exit 3 signed out, 4 no such task, 1 local data), is in
-[docs/cli.md of Dingen for Linux](https://github.com/KleijnICT/dingen-app-linux/blob/develop/docs/cli.md).
+[docs/cli.md of Dingen for Linux](https://github.com/KleijnICT/dingen-app-linux/blob/main/docs/cli.md).
 Tasks come in Today's own order. The plugin calls `add` only when `today --json`
 lists it in `commands`. A Dingen from before that field reads an unknown word as a
 plain start (it brings up its window), so the field then only says to update
@@ -188,9 +192,9 @@ leaves nothing else behind.
 
 ## Security
 
-Safe by design: no network access, no downloads, no `sudo`, and no files outside
-the plugin's folder. The only write is the fake command line's state in
-`$XDG_RUNTIME_DIR`. Commands are run as argument lists, never through a shell.
+Safe by design: no network access, no downloads, and no files outside the
+plugin's folder. No sudo or pkexec is required. The only write is the fake
+command line's state in `$XDG_RUNTIME_DIR`. Commands are run as argument lists, never through a shell.
 
 ## License
 
