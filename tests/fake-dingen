@@ -6,7 +6,9 @@
 # docs/cli.md in dingen-app-linux describes. Its state lives in
 # $XDG_RUNTIME_DIR/dingen-today-fixture/ (per user, never /tmp); remove that
 # directory to start again. DINGEN_FAKE=signed-out|offline|error|slow|empty
-# shows the other states; DINGEN_FAKE=no-add a build without `add`.
+# shows the other states; DINGEN_FAKE=no-add a build without `add`,
+# DINGEN_FAKE=no-stdin one with `add` but without `add --stdin`, and
+# DINGEN_FAKE=huge a today --json answer larger than the plugin reads (3 MiB).
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 STATE="${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/dingen-today-fixture"
@@ -20,6 +22,7 @@ case "${1:-}" in
     case "${DINGEN_FAKE:-}" in
       signed-out) echo '{"version":1,"error":"signed-out"}'; exit 3 ;;
       error) echo '{"version":1,"error":"replica"}'; exit 1 ;;
+      huge) head -c 3145728 /dev/zero | tr '\\0' x; exit 0 ;;
       slow) sleep 30 ;;
       empty) printf '{"version":1,"date":"%s","offline":false,"events":[],"projects":[],"tasks":[]}\n' "$(date +%F)"; exit 0 ;;
     esac
@@ -27,7 +30,7 @@ case "${1:-}" in
     OFFLINE=false; [ "${DINGEN_FAKE:-}" = offline ] && OFFLINE=true
     sed -e "s/@TODAY@/$TODAY/g" -e "s/@YESTERDAY@/$YESTERDAY/g" -e "s/\"offline\": false/\"offline\": $OFFLINE/" \
       "$HERE/fixtures/today.json" \
-      | jq -c --rawfile done "$DONE" --arg noadd "${DINGEN_FAKE:-}" '($done | split("\n") | map(select(. != ""))) as $d | .tasks |= map(select(.id as $i | $d | index($i) | not)) | if $noadd == "no-add" then . else .commands = ["today","complete","reopen","open","add"] end'
+      | jq -c --rawfile done "$DONE" --arg noadd "${DINGEN_FAKE:-}" '($done | split("\n") | map(select(. != ""))) as $d | .tasks |= map(select(.id as $i | $d | index($i) | not)) | if $noadd == "no-add" then . else .commands = (if $noadd == "no-stdin" then ["today","complete","reopen","open","add"] else ["today","complete","reopen","open","add","add-stdin"] end) end'
     ;;
   complete)
     valid_id "${2:-}" || { echo "dingen: no such task" >&2; exit 1; }
@@ -45,12 +48,18 @@ case "${1:-}" in
     ;;
   open) echo '{"version":1,"ok":true}' ;;
   add)
+    # `add --stdin` (the title is the first line of stdin) or
     # `add -- <title>`: the title goes to $STATE/added (it would land in the
     # Inbox, so Today does not change). DINGEN_FAKE=no-add answers as a
-    # build without the command.
+    # build without the command, DINGEN_FAKE=no-stdin as one without --stdin.
     # A build without `add` (no "commands" in today --json) would open its
     # window here; the plugin never calls it then.
     [ "${DINGEN_FAKE:-}" = no-add ] && { echo "fake-dingen: add called on a build without it" >&2; exit 0; }
+    if [ "${2:-}" = "--stdin" ]; then
+      [ "${DINGEN_FAKE:-}" = no-stdin ] && { echo "dingen: unknown option --stdin" >&2; exit 2; }
+      IFS= read -r T || [ -n "${T:-}" ] || T=""
+      set -- add "$T"
+    fi
     [ "${2:-}" = "--" ] && shift
     T=$(printf '%s' "${2:-}" | tr '\n\t' '  ' | sed 's/^ *//; s/ *$//')
     [ -n "$T" ] || { echo "usage: dingen add [--when …] [--notes TEXT] [--] TITLE" >&2; exit 2; }

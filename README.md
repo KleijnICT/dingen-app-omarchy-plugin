@@ -33,7 +33,9 @@ and runs inside `omarchy-shell` (no second Quickshell process).
   [its README describes](https://github.com/KleijnICT/dingen-app-linux#installing),
   from the [releases page](https://github.com/KleijnICT/dingen-app-linux/releases).
   If `dingen` is missing, too old or signed out, the panel says so and changes
-  nothing.
+  nothing. Adding tasks from the panel needs a Dingen for Linux that reads the
+  title from stdin (`dingen add --stdin`, listed as `add-stdin`); with an older
+  one the field asks you to update Dingen for Linux, and everything else works.
 - `uwsm-app` (part of Omarchy), to open Dingen.
 - For the tests only: `jq` and Node.js.
 
@@ -109,7 +111,7 @@ Update a keybind or script that still uses it.
 | `dingen today --json`       | Exit 0 and the JSON below. Not signed in: exit 3 or `{"error":"signed-out"}`.                |
 | `dingen complete <task-id>` | Checks the task off. Exit 0 on success.                                                       |
 | `dingen reopen <task-id>`   | Reopens it. Exit 0 on success.                                                                 |
-| `dingen add -- <title>`     | Adds a task to the Inbox. Exit 0 with `{"version":1,"ok":true,"id":…,"title":…}`.          |
+| `dingen add --stdin`        | Adds a task to the Inbox with the title from stdin. Exit 0 with `{"version":1,"ok":true,"id":…,"title":…}`. |
 | `dingen open today`         | Brings Dingen up on Today (`dingen open task <id>` on one task).                               |
 
 ```json
@@ -126,10 +128,16 @@ Update a keybind or script that still uses it.
 The full format, with `projects`, `tags`, `reminder`, `repeats`, `lastSynced`
 and the error codes (exit 3 signed out, 4 no such task, 1 local data), is in
 [docs/cli.md of Dingen for Linux](https://github.com/KleijnICT/dingen-app-linux/blob/main/docs/cli.md).
-Tasks come in Today's own order. The plugin calls `add` only when `today --json`
-lists it in `commands`. A Dingen from before that field reads an unknown word as a
-plain start (it brings up its window), so the field then only says to update
-Dingen. Typed titles are made one line and cut at 500 characters. Everything read is treated as untrusted. At
+Tasks come in Today's own order. The plugin adds a task only when `today --json`
+lists `add-stdin` in `commands`, and then sends the title on stdin, never as a
+process argument (other local processes can read those). It never falls back to
+an older form: without `add-stdin` the field only says to update Dingen for
+Linux. Typed titles are made one line and cut at 500 characters.
+
+Everything read is treated as untrusted. Output is read as it arrives and
+bounded while it is read: `today --json` may be at most 2 MiB and any other
+answer 64 KiB, or the command is stopped and nothing is parsed; of stderr only
+the first 16 KiB are kept. At
 most 100 events and 300 tasks are shown, texts are cut at 300 characters, task
 ids must match `[A-Za-z0-9][A-Za-z0-9_-]*`, colours must be `#rrggbb`, and all
 text is drawn as plain text, never as markup.
@@ -145,7 +153,8 @@ text is drawn as plain text, never as markup.
 ```
 
 `env DINGEN_FAKE=offline /path/to/tests/fake-dingen` (or `signed-out`,
-`error`, `empty`, `slow`) shows the other states.
+`error`, `empty`, `slow`) shows the other states; `no-add` and `no-stdin` act
+as older builds, and `huge` answers more than the plugin reads.
 
 ## Development
 
@@ -194,7 +203,10 @@ leaves nothing else behind.
 
 Safe by design: no network access, no downloads, and no files outside the
 plugin's folder. No sudo or pkexec is required. The only write is the fake
-command line's state in `$XDG_RUNTIME_DIR`. Commands are run as argument lists, never through a shell.
+command line's state in `$XDG_RUNTIME_DIR`. Commands are run as argument lists,
+never through a shell, and task titles go to Dingen on stdin. The shell log
+gets only fixed error codes and exit statuses, never the app's output, which
+can hold task or account data.
 
 ## License
 
