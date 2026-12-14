@@ -195,6 +195,7 @@ Item {
     try { code = String(JSON.parse(stdout).error || "") } catch (e) { code = "" }
     if (code === "signed-out" || exitCode === 3) return "signed-out"
     if (code === "replica" || exitCode === 1) return "replica"
+    if (code === "keyring" || exitCode === 5) return "keyring"
     return "failed"
   }
 
@@ -204,6 +205,7 @@ Item {
     if (code === "not-found" || exitCode === 4) return "not-found"
     if (code === "signed-out" || exitCode === 3) return "signed-out"
     if (code === "replica") return "replica"
+    if (code === "keyring" || exitCode === 5) return "keyring"
     return "failed"
   }
 
@@ -236,6 +238,11 @@ Item {
       root.status = "signedOut"
     } else if (looksUnsupported(stderr) || looksUnsupported(stdout)) {
       root.status = "unsupported"
+    } else if (parsed.error === "keyring" || exitCode === 5) {
+      // The keyring did not answer within 5 s (locked, or stuck), and the
+      // app was not running to read the account for us.
+      root.status = "error"
+      root.lastError = "keyring"
     } else {
       root.status = "error"
       root.lastError = Model.text(parsed.error && stdout !== "" ? parsed.error : (stderr || parsed.error), 140)

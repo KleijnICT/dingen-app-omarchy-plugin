@@ -37,6 +37,7 @@
   "tooltip.loading": "Dingen: reading Today…",
   "offlineSince": "Offline: as Dingen last synced, at %1",
   "replica": "Dingen could not read its local data. Open Dingen to see what is wrong.",
+  "keyring": "The keyring does not answer. Unlock it, or open Dingen, and try again.",
   "action.notFound": "That task is no longer there.",
   "action.failed": "Dingen could not change that task. Open Dingen to try there.",
   "add.placeholder": "Add to Inbox…",
