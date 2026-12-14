@@ -27,15 +27,15 @@ and runs inside `omarchy-shell` (no second Quickshell process).
 ## Dependencies
 
 - **Omarchy 4.5+** (`omarchy-shell`).
-- **Dingen for Linux 1.0.0-rc.1 or newer**, installed and signed in. That
-  version brought the command line this plugin uses (see
-  [The command line it uses](#the-command-line-it-uses)). Install it first, as
+- **Dingen for Linux 1.0.0-rc.2 or newer**, installed and signed in, for
+  everything including adding tasks from the panel. Install it first, as
   [its README describes](https://github.com/KleijnICT/dingen-app-linux#installing),
   from the [releases page](https://github.com/KleijnICT/dingen-app-linux/releases).
-  If `dingen` is missing, too old or signed out, the panel says so and changes
-  nothing. Adding tasks from the panel needs a Dingen for Linux that reads the
-  title from stdin (`dingen add --stdin`, listed as `add-stdin`); with an older
-  one the field asks you to update Dingen for Linux, and everything else works.
+  1.0.0-rc.1 also works for the count, the panel and checking tasks off, but
+  it cannot read a title from stdin (`dingen add --stdin`, listed as
+  `add-stdin`), so the Add field only asks you to update Dingen for Linux.
+  See [The command line it uses](#the-command-line-it-uses). If `dingen` is
+  missing, too old or signed out, the panel says so and changes nothing.
 - `uwsm-app` (part of Omarchy), to open Dingen.
 - For the tests only: `jq` and Node.js.
 
