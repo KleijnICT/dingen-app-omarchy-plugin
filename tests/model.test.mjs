@@ -7,7 +7,7 @@ import vm from "node:vm"
 const here = new URL(".", import.meta.url).pathname
 const source = readFileSync(here + "../Model.js", "utf8").replace(/^\.pragma library\s*/, "")
 const M = {}
-vm.runInNewContext(source + "\nObject.assign(out, { captureTitle, MAX_TITLE, parseToday, openCount, overdueCount, mergeLingering, argv, isId, text, dayKey })", { out: M })
+vm.runInNewContext(source + "\nObject.assign(out, { captureTitle, MAX_TITLE, utf8Length, utf8Prefix, parseToday, openCount, overdueCount, mergeLingering, argv, isId, text, dayKey })", { out: M })
 // Values from the vm realm compare by content.
 const plain = (v) => JSON.parse(JSON.stringify(v))
 
@@ -69,8 +69,22 @@ assert.equal(M.captureTitle("   "), "")
 assert.equal(M.captureTitle("--help"), "--help")
 assert.equal(M.captureTitle("x".repeat(2000)).length, M.MAX_TITLE)
 // The commands the app lists, or null when it does not list them.
-assert.deepEqual(plain(today.commands), ["today", "complete", "reopen", "open", "add"])
+assert.deepEqual(plain(today.commands), ["today", "complete", "reopen", "open", "add", "add-stdin"])
 assert.equal(M.parseToday(JSON.stringify({ version: 1, tasks: [] })).commands, null)
 assert.deepEqual(plain(M.parseToday(JSON.stringify({ version: 1, commands: ["today", "add", "Bad Name", 3] })).commands), ["today", "add"])
+
+// Byte counts for the output limits: UTF-8 widths, pairs, lone surrogates.
+assert.equal(M.utf8Length(""), 0)
+assert.equal(M.utf8Length("abc"), 3)
+assert.equal(M.utf8Length("é"), 2)
+assert.equal(M.utf8Length("€"), 3)
+assert.equal(M.utf8Length("😀"), 4)
+assert.equal(M.utf8Length("\ud800x"), 4)
+assert.equal(M.utf8Length("x".repeat(10) + "é😀"), Buffer.byteLength("x".repeat(10) + "é😀"))
+assert.equal(M.utf8Prefix("abc", 2), "ab")
+assert.equal(M.utf8Prefix("aé", 2), "a")
+assert.equal(M.utf8Prefix("a😀b", 4), "a")
+assert.equal(M.utf8Prefix("a😀b", 5), "a😀")
+assert.equal(M.utf8Prefix("abc", 10), "abc")
 
 console.log("model tests: ok")

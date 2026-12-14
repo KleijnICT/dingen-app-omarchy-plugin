@@ -37,13 +37,15 @@ Item {
   readonly property int overdueCount: Model.overdueCount(tasks)
   readonly property bool ready: status === "ready"
 
-  // Quick entry (`dingen add -- <title>`). canAdd only when today --json
-  // lists "add" in `commands`: a build that does not know `add` reads the
-  // word as a plain start, brings up its window and exits 0, so it is never
-  // tried. addState: "" | "adding" | "added" | "signed-out" | "replica" |
-  // "failed"; lastAdded: the title of the last task added.
+  // Quick entry (`dingen add --stdin`, the title on stdin, never in the
+  // process arguments where other local processes could read it). canAdd only
+  // when today --json lists "add-stdin" in `commands`; an older build is never
+  // asked (one without `add` even reads the word as a plain start and brings
+  // up its window), and the field says to update Dingen for Linux. addState:
+  // "" | "adding" | "added" | "signed-out" | "replica" | "failed";
+  // lastAdded: the title of the last task added.
   property var commands: null
-  readonly property bool canAdd: ready && commands !== null && commands.indexOf("add") !== -1
+  readonly property bool canAdd: ready && commands !== null && commands.indexOf("add-stdin") !== -1
   property string addState: ""
   property string lastAdded: ""
   // The title that could not be added, so the field can get it back.
@@ -182,8 +184,8 @@ Item {
     if (addProcess.running || root._addQueue.length === 0) return
     addProcess.title = root._addQueue[0]
     root._addQueue = root._addQueue.slice(1)
-    // `--` ends the options: a title that starts with a dash stays a title.
-    addProcess.command = root.argv(["add", "--", addProcess.title])
+    // The title goes to stdin once the process runs (onStarted).
+    addProcess.command = root.argv(["add", "--stdin"])
     addProcess.running = true
     addWatchdog.restart()
   }
@@ -213,8 +215,8 @@ Item {
     return /unknown option|unrecognized|can ?not open files|usage:/i.test(String(textValue || ""))
   }
 
-  function applyToday(stdout, stderr, exitCode) {
-    var parsed = Model.parseToday(stdout)
+  function applyToday(stdout, stderr, exitCode, failure) {
+    var parsed = failure ? { ok: false, signedOut: false, error: "output too large" } : Model.parseToday(stdout)
     if (parsed.ok && exitCode === 0) {
       root.tasks = Model.mergeLingering(parsed.tasks, root.tasks, root.lingering)
       root.events = parsed.events
@@ -350,17 +352,13 @@ Item {
     }
   }
 
-  Process {
+  BoundedProcess {
     id: todayProcess
-    running: false
-    property string out: ""
-    property string err: ""
-    onStarted: { todayProcess.out = ""; todayProcess.err = "" }
-    stdout: StdioCollector { id: todayOut; waitForEnd: true; onStreamFinished: todayProcess.out = text }
-    stderr: StdioCollector { id: todayErr; waitForEnd: true; onStreamFinished: todayProcess.err = text }
+    outLimit: Model.MAX_INPUT
     onExited: function(exitCode) {
       watchdog.stop()
-      root.applyToday(String(todayOut.text || todayProcess.out || ""), String(todayErr.text || todayProcess.err || ""), exitCode)
+      if (todayProcess.overflow) root.applyToday("", "", -1, "too-large")
+      else root.applyToday(todayProcess.out, todayProcess.err, exitCode)
       if (root._refreshAgain) {
         root._refreshAgain = false
         Qt.callLater(root.refresh)
@@ -368,19 +366,21 @@ Item {
     }
   }
 
-  Process {
+  BoundedProcess {
     id: addProcess
     property string title: ""
-    property string out: ""
-    property string err: ""
-    running: false
-    onStarted: { addProcess.out = ""; addProcess.err = "" }
-    stdout: StdioCollector { id: addOut; waitForEnd: true; onStreamFinished: addProcess.out = text }
-    stderr: StdioCollector { id: addErr; waitForEnd: true; onStreamFinished: addProcess.err = text }
+    outLimit: Model.MAX_ANSWER
+    stdinEnabled: true
+    onStarted: {
+      // One line, then end of input: the app reads the title from stdin.
+      addProcess.write(addProcess.title + "\n")
+      addProcess.stdinEnabled = false
+    }
     onExited: function(exitCode) {
       addWatchdog.stop()
-      var stdout = String(addOut.text || addProcess.out || "")
-      var stderr = String(addErr.text || addProcess.err || "")
+      addProcess.stdinEnabled = true
+      var stdout = addProcess.overflow ? "" : addProcess.out
+      var stderr = addProcess.err
       var answer = null
       try { answer = JSON.parse(stdout) } catch (e) { answer = null }
       if (exitCode === 0 && answer && answer.ok === true) {
@@ -396,21 +396,18 @@ Item {
         root.failedTitle = addProcess.title
         root.addState = code
         root._addQueue = []
-        console.warn("dingen-today: add exited", exitCode, Model.text(stderr, 200))
+        // Only the fixed code and exit status: stderr can hold task or
+        // account data, so it never goes to the shell log.
+        console.warn("dingen-today: add failed:", code, "exit", exitCode)
       }
       root.runNextAdd()
     }
   }
 
-  Process {
+  BoundedProcess {
     id: actionProcess
     property var current: null
-    running: false
-    property string out: ""
-    property string err: ""
-    onStarted: { actionProcess.out = ""; actionProcess.err = "" }
-    stdout: StdioCollector { id: actionOut; waitForEnd: true; onStreamFinished: actionProcess.out = text }
-    stderr: StdioCollector { id: actionErr; waitForEnd: true; onStreamFinished: actionProcess.err = text }
+    outLimit: Model.MAX_ANSWER
     onExited: function(exitCode) {
       actionWatchdog.stop()
       var done = actionProcess.current
@@ -421,12 +418,64 @@ Item {
           root.setLingering(done.id, false)
           root.setDone(done.id, false)
         }
-        root.actionError = root.actionErrorCode(exitCode, String(actionOut.text || actionProcess.out || ""))
-        console.warn("dingen-today:", done.verb, "exited", exitCode, Model.text(actionErr.text || actionProcess.err, 200))
+        root.actionError = actionProcess.overflow ? "failed" : root.actionErrorCode(exitCode, actionProcess.out)
+        console.warn("dingen-today:", done.verb, "failed:", root.actionError, "exit", exitCode)
         actionErrorTimer.restart()
         root.refresh()
       }
       root.runNext()
+    }
+  }
+
+  // A process whose output is read as it arrives and bounded while it is
+  // read: stdout past outLimit bytes (UTF-8) stops the process and sets
+  // overflow before anything is parsed; stderr is kept to its first
+  // errLimit bytes and the rest is dropped.
+  component BoundedProcess: Process {
+    id: proc
+    property int outLimit: Model.MAX_ANSWER
+    property int errLimit: Model.MAX_STDERR
+    property string out: ""
+    property string err: ""
+    property int outBytes: 0
+    property int errBytes: 0
+    property bool overflow: false
+    running: false
+
+    function reset() {
+      proc.out = ""
+      proc.err = ""
+      proc.outBytes = 0
+      proc.errBytes = 0
+      proc.overflow = false
+    }
+
+    onRunningChanged: if (running) reset()
+
+    stdout: SplitParser {
+      splitMarker: ""
+      onRead: function(data) {
+        if (proc.overflow) return
+        var n = Model.utf8Length(data)
+        if (proc.outBytes + n > proc.outLimit) {
+          proc.overflow = true
+          proc.out = ""
+          proc.running = false
+          return
+        }
+        proc.outBytes += n
+        proc.out += data
+      }
+    }
+
+    stderr: SplitParser {
+      splitMarker: ""
+      onRead: function(data) {
+        if (proc.errBytes >= proc.errLimit) return
+        var kept = Model.utf8Prefix(data, proc.errLimit - proc.errBytes)
+        proc.errBytes += Model.utf8Length(kept)
+        proc.err += kept
+      }
     }
   }
 }
