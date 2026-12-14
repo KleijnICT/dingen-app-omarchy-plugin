@@ -32,6 +32,8 @@ assert.equal(today.events[1].start.getMinutes(), 30)
 assert.equal(M.parseToday(JSON.stringify({ version: 1, tasks: [{ id: "a", title: "a", reminder: "25:00", tags: ["x", 3, ""] }] })).tasks[0].reminder, "")
 assert.deepEqual(plain(M.parseToday(JSON.stringify({ version: 1, tasks: [{ id: "a", title: "a", tags: ["x", 3, ""] }] })).tasks[0].tags), ["x", "3"])
 assert.equal(M.parseToday('{"version":1,"error":"replica"}').error, "replica")
+assert.equal(M.parseToday('{"version":1,"error":"keyring"}').error, "keyring")
+assert.equal(M.parseToday('{"version":1,"error":"keyring"}').signedOut, false)
 
 // Markup-shaped titles stay text; the widget shows them with PlainText.
 assert.match(today.tasks[3].title, /<img src=/)

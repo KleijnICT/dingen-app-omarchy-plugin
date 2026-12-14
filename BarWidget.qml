@@ -141,6 +141,7 @@ Ui.BarWidget {
     case "unsupported": return strings.t("add.unsupported")
     case "signed-out": return strings.t("signedOutTitle")
     case "replica": return strings.t("replica")
+    case "keyring": return strings.t("keyring")
     case "failed": return strings.t("add.failed")
     }
     return ""
@@ -152,6 +153,7 @@ Ui.BarWidget {
     case "not-found": return strings.t("action.notFound")
     case "signed-out": return strings.t("signedOutTitle")
     case "replica": return strings.t("replica")
+    case "keyring": return strings.t("keyring")
     default: return strings.t("action.failed")
     }
   }
@@ -652,7 +654,9 @@ Ui.BarWidget {
               : root.status === "unsupported" ? strings.t("unsupportedText")
               : root.status === "signedOut" ? strings.t("signedOutText")
               : root.status === "error" && root.service
-                ? (root.service.lastError === "replica" ? strings.t("replica") : root.service.lastError)
+                ? (root.service.lastError === "replica" ? strings.t("replica")
+                  : root.service.lastError === "keyring" ? strings.t("keyring")
+                  : root.service.lastError)
               : ""
           }
         }

@@ -37,6 +37,7 @@
   "tooltip.loading": "Dingen: Vandaag lezen…",
   "offlineSince": "Offline: zoals Dingen het laatst synchroniseerde, om %1",
   "replica": "Dingen kon zijn lokale gegevens niet lezen. Open Dingen om te zien wat er mis is.",
+  "keyring": "De sleutelbos antwoordt niet. Ontgrendel hem, of open Dingen, en probeer het opnieuw.",
   "action.notFound": "Die taak is er niet meer.",
   "action.failed": "Dingen kon die taak niet wijzigen. Open Dingen om het daar te proberen.",
   "add.placeholder": "Toevoegen aan Inbox…",

@@ -126,7 +126,8 @@ Update a keybind or script that still uses it.
 ```
 
 The full format, with `projects`, `tags`, `reminder`, `repeats`, `lastSynced`
-and the error codes (exit 3 signed out, 4 no such task, 1 local data), is in
+and the error codes (exit 3 signed out, 4 no such task, 1 local data, 5 the
+keyring did not answer), is in
 [docs/cli.md of Dingen for Linux](https://github.com/KleijnICT/dingen-app-linux/blob/main/docs/cli.md).
 Tasks come in Today's own order. The plugin adds a task only when `today --json`
 lists `add-stdin` in `commands`, and then sends the title on stdin, never as a
@@ -153,7 +154,7 @@ text is drawn as plain text, never as markup.
 ```
 
 `env DINGEN_FAKE=offline /path/to/tests/fake-dingen` (or `signed-out`,
-`error`, `empty`, `slow`) shows the other states; `no-add` and `no-stdin` act
+`error`, `keyring`, `empty`, `slow`) shows the other states; `no-add` and `no-stdin` act
 as older builds, and `huge` answers more than the plugin reads.
 
 ## Development

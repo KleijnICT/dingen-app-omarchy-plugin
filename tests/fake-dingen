@@ -8,13 +8,17 @@
 # directory to start again. DINGEN_FAKE=signed-out|offline|error|slow|empty
 # shows the other states; DINGEN_FAKE=no-add a build without `add`,
 # DINGEN_FAKE=no-stdin one with `add` but without `add --stdin`, and
-# DINGEN_FAKE=huge a today --json answer larger than the plugin reads (3 MiB).
+# DINGEN_FAKE=huge a today --json answer larger than the plugin reads (3 MiB),
+# DINGEN_FAKE=keyring a keyring that does not answer (exit 5).
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 STATE="${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}/dingen-today-fixture"
 mkdir -p "$STATE"
 DONE="$STATE/done"
 touch "$DONE"
+# DINGEN_FAKE=keyring answers every command as when the keyring does not
+# answer (exit 5).
+case "${DINGEN_FAKE:-}" in keyring) case "${1:-}" in complete|reopen|add) echo '{"version":1,"error":"keyring"}'; exit 5 ;; esac ;; esac
 valid_id() { printf '%s' "$1" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$'; }
 case "${1:-}" in
   today)
@@ -22,6 +26,7 @@ case "${1:-}" in
     case "${DINGEN_FAKE:-}" in
       signed-out) echo '{"version":1,"error":"signed-out"}'; exit 3 ;;
       error) echo '{"version":1,"error":"replica"}'; exit 1 ;;
+      keyring) echo '{"version":1,"error":"keyring"}'; exit 5 ;;
       huge) head -c 3145728 /dev/zero | tr '\\0' x; exit 0 ;;
       slow) sleep 30 ;;
       empty) printf '{"version":1,"date":"%s","offline":false,"events":[],"projects":[],"tasks":[]}\n' "$(date +%F)"; exit 0 ;;
