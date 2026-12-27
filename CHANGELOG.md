@@ -9,6 +9,8 @@
   plugin now passes the full path that `which` finds in the shell's PATH.
   With a `command` setting that has arguments, only its first word is
   resolved this way.
+- README: after updating a copy installed by hand, restart the shell; a
+  rescan rebuilds the plugin from the code the shell compiled before.
 
 ## 1.0.0-rc.2
 

@@ -184,9 +184,11 @@ stand-ins approximate Omarchy's look; the real panel follows the theme you use.
 
 Installed with `omarchy plugin add`: run `omarchy plugin update app.dingen.oma.plugin`.
 Installed by hand: `git pull` in your clone, copy the files again as in Install,
-then `omarchy-shell shell rescanPlugins`.
-On Omarchy 4.5 the running shell can keep the plugin's previous QML after an
-update; `omarchy restart shell` (or logging in again) loads the new one.
+then restart the shell with `omarchy restart shell` (or log in again). Do not
+rely on `omarchy-shell shell rescanPlugins` or the reload after a file change:
+the running shell rebuilds the plugin, but from the QML it compiled before, so
+the old code keeps running until the shell restarts. A first install needs
+only the rescan.
 
 ## Removal
 
