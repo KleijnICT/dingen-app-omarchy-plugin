@@ -58,6 +58,10 @@ Item {
 
   property var _queue: []
   property bool _installed: false
+  // Absolute path of the command, as `which` found it in the shell's PATH.
+  // uwsm-app starts apps from its daemon, whose PATH is bare (no
+  // ~/.local/bin), so opening Dingen uses this path, not the bare name.
+  property string _resolved: ""
   property bool _refreshAgain: false
   property string _today: Model.dayKey(new Date())
 
@@ -72,6 +76,7 @@ Item {
     root.refreshIntervalSec = n
     if (changed) {
       root._installed = false
+      root._resolved = ""
       root.refresh()
     }
   }
@@ -166,6 +171,7 @@ Item {
     if (!root.ready) args = root.argv([])
     else if (Model.isId(taskId)) args = root.argv(["open", "task", taskId])
     else args = root.argv(["open", "today"])
+    if (root._resolved !== "") args[0] = root._resolved
     Quickshell.execDetached(["uwsm-app", "--"].concat(args))
   }
 
@@ -334,11 +340,12 @@ Item {
     onTriggered: root.actionError = ""
   }
 
-  Process {
+  BoundedProcess {
     id: whichProcess
-    running: false
+    outLimit: 4096
     onExited: function(exitCode) {
       root._installed = exitCode === 0
+      root._resolved = exitCode === 0 && !whichProcess.overflow ? Model.absolutePath(whichProcess.out) : ""
       if (!root._installed) {
         root.status = "missing"
         root.events = []

@@ -36,7 +36,9 @@ and runs inside `omarchy-shell` (no second Quickshell process).
   `add-stdin`), so the Add field only asks you to update Dingen for Linux.
   See [The command line it uses](#the-command-line-it-uses). If `dingen` is
   missing, too old or signed out, the panel says so and changes nothing.
-- `uwsm-app` (part of Omarchy), to open Dingen.
+- `uwsm-app` (part of Omarchy), to open Dingen. The plugin passes it the full
+  path that `which` finds for `dingen`, because uwsm starts apps with a PATH
+  without `~/.local/bin`.
 - For the tests only: `jq` and Node.js.
 
 ## Install
