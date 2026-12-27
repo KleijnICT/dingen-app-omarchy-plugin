@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "app.dingen.oma.plugin",
   "name": "Dingen Today",
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0-rc.3",
   "author": "Martien de Kleijn (KleijnICT)",
   "license": "GPL-3.0-or-later",
   "description": "Your Dingen tasks for today in the Omarchy bar: the number still open, a dot when one is overdue, and a click that shows Today as the Dingen app does (the day's events, the tasks, This Evening) with a box to check each task off, and Open Dingen. Reads and changes tasks only through the command line of Dingen for Linux (1.0.0-rc.2 or newer, which must be installed; 1.0.0-rc.1 works except for adding tasks); holds no token.",
