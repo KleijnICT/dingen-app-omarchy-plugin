@@ -36,7 +36,9 @@ and runs inside `omarchy-shell` (no second Quickshell process).
   `add-stdin`), so the Add field only asks you to update Dingen for Linux.
   See [The command line it uses](#the-command-line-it-uses). If `dingen` is
   missing, too old or signed out, the panel says so and changes nothing.
-- `uwsm-app` (part of Omarchy), to open Dingen.
+- `uwsm-app` (part of Omarchy), to open Dingen. The plugin passes it the full
+  path that `which` finds for `dingen`, because uwsm starts apps with a PATH
+  without `~/.local/bin`.
 - For the tests only: `jq` and Node.js.
 
 ## Install
@@ -182,9 +184,11 @@ stand-ins approximate Omarchy's look; the real panel follows the theme you use.
 
 Installed with `omarchy plugin add`: run `omarchy plugin update app.dingen.oma.plugin`.
 Installed by hand: `git pull` in your clone, copy the files again as in Install,
-then `omarchy-shell shell rescanPlugins`.
-On Omarchy 4.5 the running shell can keep the plugin's previous QML after an
-update; `omarchy restart shell` (or logging in again) loads the new one.
+then restart the shell with `omarchy restart shell` (or log in again). Do not
+rely on `omarchy-shell shell rescanPlugins` or the reload after a file change:
+the running shell rebuilds the plugin, but from the QML it compiled before, so
+the old code keeps running until the shell restarts. A first install needs
+only the rescan.
 
 ## Removal
 

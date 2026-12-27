@@ -7,7 +7,7 @@ import vm from "node:vm"
 const here = new URL(".", import.meta.url).pathname
 const source = readFileSync(here + "../Model.js", "utf8").replace(/^\.pragma library\s*/, "")
 const M = {}
-vm.runInNewContext(source + "\nObject.assign(out, { captureTitle, MAX_TITLE, utf8Length, utf8Prefix, parseToday, openCount, overdueCount, mergeLingering, argv, isId, text, dayKey })", { out: M })
+vm.runInNewContext(source + "\nObject.assign(out, { captureTitle, MAX_TITLE, utf8Length, utf8Prefix, parseToday, openCount, overdueCount, mergeLingering, argv, absolutePath, isId, text, dayKey })", { out: M })
 // Values from the vm realm compare by content.
 const plain = (v) => JSON.parse(JSON.stringify(v))
 
@@ -63,6 +63,11 @@ const merged = M.mergeLingering([{ id: "a", done: false }, { id: "c", done: fals
 assert.deepEqual(plain(merged.map(t => t.id + (t.done ? "+" : ""))), ["a", "b+", "c"])
 
 assert.deepEqual(plain(M.argv("  env DINGEN_FAKE=offline  /x/dingen ")), ["env", "DINGEN_FAKE=offline", "/x/dingen"])
+assert.equal(M.absolutePath("/home/u/.local/bin/dingen\n"), "/home/u/.local/bin/dingen")
+assert.equal(M.absolutePath("/usr/bin/env\n/other\n"), "/usr/bin/env")
+assert.equal(M.absolutePath("dingen\n"), "")
+assert.equal(M.absolutePath(""), "")
+assert.equal(M.absolutePath("/bad\tpath\n"), "")
 // Quick entry: one trimmed line, bounded; a leading dash stays (after `--`).
 assert.equal(M.captureTitle("  Buy\nmilk\t now  "), "Buy milk now")
 assert.equal(M.captureTitle("   "), "")

@@ -267,6 +267,14 @@ function mergeLingering(fresh, previous, lingering) {
 
 // Splits the arguments of a command setting on whitespace. No shell is
 // involved; quoting is not supported on purpose.
+// The first line of `which` output when it is a plain absolute path, else "".
+function absolutePath(value) {
+  var line = String(value || "").split("\n")[0]
+  if (line.length === 0 || line.length > 1024 || line.charAt(0) !== "/") return ""
+  if (/[\u0000-\u001f\u007f]/.test(line)) return ""
+  return line
+}
+
 function argv(command) {
   var parts = String(command || "").trim().split(/\s+/)
   var out = []
